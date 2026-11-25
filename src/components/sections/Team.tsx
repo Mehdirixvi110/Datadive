@@ -28,21 +28,23 @@ export function Team({ team }: { team: TeamMember[] }) {
       <SectionHeading
         eyebrow="The people"
         title="Meet the team"
-        subtitle="A small, senior team that stays close to every engagement."
+        subtitle="A small senior team. You work directly with the people building your dashboards, with no account managers and no hand-offs."
       />
       <div className="mt-14 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {team.map((member, i) => (
           <Reveal key={member.id} delay={i * 80}>
             <Card interactive className="flex h-full flex-col items-center gap-4 text-center">
               {member.photo ? (
-                <Image
-                  src={member.photo.url}
-                  alt={member.photo.alt}
-                  width={120}
-                  height={120}
-                  sizes="120px"
-                  className="h-28 w-28 rounded-full object-cover"
-                />
+                <span className="rounded-full bg-[conic-gradient(from_180deg,#4285F4,#EA4335,#FBBC05,#34A853,#4285F4)] p-[3px]">
+                  <Image
+                    src={member.photo.url}
+                    alt={member.photo.alt}
+                    width={160}
+                    height={160}
+                    sizes="144px"
+                    className="h-36 w-36 rounded-full border-4 border-card bg-white object-cover object-top"
+                  />
+                </span>
               ) : (
                 <span
                   aria-hidden="true"

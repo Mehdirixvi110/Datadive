@@ -28,7 +28,7 @@ export function Footer({ settings }: { settings: Settings }) {
   const brand = settings.brandName || "Datadive";
 
   return (
-    <footer className="border-t border-border bg-surface">
+    <footer className="relative z-10 border-t border-border bg-surface">
       <Container as="div" className="flex flex-col gap-8 py-12 md:flex-row md:items-start md:justify-between">
         <div className="flex max-w-sm flex-col gap-3">
           <span className="font-display text-h4 font-bold text-text">{brand}</span>

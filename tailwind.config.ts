@@ -62,6 +62,10 @@ const config: Config = {
       // prefers-reduced-motion via the `motion-safe:` variant at the call site
       // and the globals.css reduced-motion guard.
       keyframes: {
+        marquee: {
+          "0%": { transform: "translate3d(0, 0, 0)" },
+          "100%": { transform: "translate3d(-50%, 0, 0)" },
+        },
         "glow-drift": {
           "0%, 100%": { transform: "translate3d(0, 0, 0) scale(1)" },
           "50%": { transform: "translate3d(4%, -4%, 0) scale(1.08)" },
@@ -69,6 +73,7 @@ const config: Config = {
       },
       animation: {
         "glow-drift": "glow-drift 14s ease-in-out infinite",
+        marquee: "marquee 38s linear infinite",
       },
     },
   },

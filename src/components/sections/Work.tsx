@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { Section, SectionHeading, Card, Badge } from "@/components/ui";
 import { Reveal } from "@/components/motion";
+import { TiltCard } from "@/components/motion/TiltCard";
 import type { Project } from "@/lib/types";
 
 /**
@@ -16,14 +17,14 @@ function ProjectBody({ project }: { project: Project }) {
   return (
     <>
       {project.cover ? (
-        <div className="aspect-[16/10] overflow-hidden rounded-lg border border-border bg-surface">
+        <div className="relative aspect-[16/10] overflow-hidden rounded-lg border border-border bg-white">
           <Image
             src={project.cover.url}
             alt={project.cover.alt}
             width={800}
             height={500}
             sizes="(max-width: 768px) 85vw, 380px"
-            className="h-full w-full object-cover"
+            className="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
           />
         </div>
       ) : null}
@@ -78,9 +79,9 @@ export function Work({ projects }: { projects: Project[] }) {
   return (
     <Section id="work">
       <SectionHeading
-        eyebrow="Our work"
-        title="Case studies & dashboards"
-        subtitle="A selection of analytics work — dashboards, data pipelines, and predictive models."
+        eyebrow="Proof, not promises"
+        title="Real dashboards we've shipped"
+        subtitle="Screens from live client work — HR, health, finance, procurement and retail. Tap any case study to see the challenge, the build and the results."
       />
 
       <div className="mt-14 flex snap-x snap-mandatory gap-6 overflow-x-auto pb-4 md:grid md:grid-cols-2 md:overflow-visible md:pb-0 lg:grid-cols-3">
@@ -93,17 +94,23 @@ export function Work({ projects }: { projects: Project[] }) {
             {project.hasDetail ? (
               <Link
                 href={`/work/${project.slug}`}
-                className="block h-full rounded-xl"
+                className="group block h-full rounded-xl"
                 aria-label={`Read the ${project.name} case study`}
               >
-                <Card interactive className="h-full">
-                  <ProjectBody project={project} />
-                </Card>
+                <TiltCard>
+                  <Card interactive className="h-full">
+                    <ProjectBody project={project} />
+                  </Card>
+                </TiltCard>
               </Link>
             ) : (
-              <Card className="h-full">
-                <ProjectBody project={project} />
-              </Card>
+              <div className="group h-full">
+                <TiltCard>
+                  <Card className="h-full">
+                    <ProjectBody project={project} />
+                  </Card>
+                </TiltCard>
+              </div>
             )}
           </Reveal>
         ))}

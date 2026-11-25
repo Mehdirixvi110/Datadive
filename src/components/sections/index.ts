@@ -10,3 +10,5 @@ export { Reviews } from "./Reviews";
 export { Team } from "./Team";
 export { Cta } from "./Cta";
 export { Contact } from "./Contact";
+export { Process } from "./Process";
+export { LogoMarquee } from "./LogoMarquee";

@@ -25,10 +25,6 @@ import type {
   TeamMember,
 } from "@/lib/types";
 
-const SEED_COVER = "/seed/cover.png";
-const SEED_PROJECT = "/seed/project.png";
-const SEED_AVATAR = "/seed/avatar.png";
-const SEED_LOGO = "/seed/logo.png";
 
 export const SEED_SETTINGS: Settings = {
   id: "seed-settings",
@@ -47,25 +43,22 @@ export const SEED_SETTINGS: Settings = {
   logoLightUrl: "/brand/datadive-logo-color.png",
   logoDarkUrl: "/brand/datadive-logo-white.png",
   ogImageUrl: "",
-  primaryCtaLabel: "Start a project",
+  primaryCtaLabel: "Free data audit",
   primaryCtaHref: "#contact",
 };
 
 export const SEED_HERO: Hero = {
   id: "seed-hero",
   name: "Hero",
-  eyebrow: "Data Analytics Services",
-  headline: "Diving Into Data, Driving Decisions",
+  eyebrow: "Power BI · Analytics · AI",
+  headline: "Turn messy data into decisions your team trusts",
   subheadline:
-    "We transform raw numbers into clear, actionable insights that drive smarter decisions — through dashboards, business intelligence, and AI.",
-  primaryCtaLabel: "Start a project",
+    "Power BI dashboards, data pipelines and predictive models for global organisations and growing businesses — built fast, explained clearly, and used every day.",
+  primaryCtaLabel: "Book a free data audit",
   primaryCtaHref: "#contact",
-  secondaryCtaLabel: "See our work",
+  secondaryCtaLabel: "See real dashboards",
   secondaryCtaHref: "#work",
-  image: {
-    url: SEED_COVER,
-    alt: "Datadive analytics dashboard preview (placeholder image)",
-  },
+  image: null,
 };
 
 export const SEED_ABOUT: About = {
@@ -80,21 +73,21 @@ export const SEED_ABOUT: About = {
     "Expertise across healthcare, retail, tech, and non-profits",
   ],
   image: {
-    url: SEED_COVER,
-    alt: "The Datadive team collaborating on analytics (placeholder image)",
+    url: "/about/dashboard-laptop.jpg",
+    alt: "Analytics dashboard on a laptop and phone",
   },
 };
 
 export const SEED_CTA: Cta = {
   id: "seed-cta",
   name: "CTA Band",
-  heading: "Let's Dive Into Data Together",
+  heading: "Get a free 30-minute data audit",
   subtext:
-    "Partner with Datadive to turn raw data into clarity and confidence. Reach out today — let's explore how data can drive your next success.",
-  primaryCtaLabel: "Start a project",
+    "Send us a sample of your data or a report you're struggling with. We'll show you what a clear, automated dashboard could look like — no cost, no obligation.",
+  primaryCtaLabel: "Book my free audit",
   primaryCtaHref: "#contact",
-  secondaryCtaLabel: "Message us",
-  secondaryCtaHref: "#contact",
+  secondaryCtaLabel: "See case studies",
+  secondaryCtaHref: "#work",
 };
 
 export const SEED_NAV_LINKS: NavLink[] = [
@@ -215,15 +208,11 @@ export const SEED_PROJECTS: Project[] = [
     summary:
       "Power BI drill-down dashboards plus a Random Forest attrition model served through a Streamlit app.",
     body: "## HR Analytics Dashboard\n\nInspired by the IBM workforce dataset, this project pairs interactive Power BI drill-down dashboards with a Random Forest attrition-prediction model in Python, served via a Streamlit app.\n\n- Workforce performance and retention views\n- Attrition prediction with explainable drivers\n- Self-serve exploration for HR leaders",
-    cover: { url: SEED_PROJECT, alt: "HR analytics dashboard preview (placeholder)" },
+    cover: { url: "/work/hr-overview.jpg", alt: "HR analytics dashboard preview" },
     images: [
-      {
-        id: "seed-projimg-1",
-        name: "HR dashboard overview",
-        url: SEED_PROJECT,
-        alt: "HR dashboard overview (placeholder)",
-        order: 0,
-      },
+      { id: "seed-projimg-hr-ana-0", name: "Diversity and demographics summary", url: "/work/hr-diversity.jpg", alt: "Diversity and demographics summary", order: 0 },
+      { id: "seed-projimg-hr-ana-1", name: "Attrition analysis view", url: "/work/hr-attrition.jpg", alt: "Attrition analysis view", order: 1 },
+      { id: "seed-projimg-hr-ana-2", name: "Performance and engagement view", url: "/work/hr-performance.jpg", alt: "Performance and engagement view", order: 2 },
     ],
     tags: ["HR", "Power BI", "Machine Learning"],
     metrics: [
@@ -242,7 +231,7 @@ export const SEED_PROJECTS: Project[] = [
     summary:
       "Cleaned 150K+ health records and delivered four automated Power BI dashboards for a UN-affiliated initiative.",
     body: "## National Health Data & Service Delivery\n\nFor a UN-affiliated health initiative in Pakistan, we cleaned and standardized 150K+ health records, resolved 200+ data-quality issues, and shipped four automated Power BI dashboards — then trained 30+ staff to run them.",
-    cover: { url: SEED_PROJECT, alt: "National health dashboards preview (placeholder)" },
+    cover: { url: "/work/health-dashboard.jpg", alt: "National health dashboards preview" },
     images: [],
     tags: ["Healthcare", "NGO", "Power BI"],
     metrics: [
@@ -263,8 +252,11 @@ export const SEED_PROJECTS: Project[] = [
     summary:
       "Integrated HR and financial data across 42+ countries with a DAX star-rating performance system.",
     body: "## Surge & Financial Management\n\nA global health project spanning 42+ African countries. We integrated HR and financial data, eliminated 100+ discrepancies, and built a star-rating performance system in DAX with natural-language Q&A.",
-    cover: { url: SEED_PROJECT, alt: "Surge and financial management dashboard preview (placeholder)" },
-    images: [],
+    cover: { url: "/work/surge-overview.jpg", alt: "Surge and financial management dashboard preview" },
+    images: [
+      { id: "seed-projimg-surge--0", name: "Freight budget overview", url: "/work/surge-budget.jpg", alt: "Freight budget overview", order: 0 },
+      { id: "seed-projimg-surge--1", name: "Budget tracking by region", url: "/work/surge-tracking.jpg", alt: "Budget tracking by region", order: 1 },
+    ],
     tags: ["NGO", "Finance", "Power BI"],
     metrics: [
       { value: "42+", label: "countries" },
@@ -282,7 +274,7 @@ export const SEED_PROJECTS: Project[] = [
     summary:
       "Consolidated 100K+ purchase, vendor, and invoice records into a unified Power BI star schema.",
     body: "## Procurement Analytics\n\nWe consolidated 100K+ purchase, vendor, and invoice records into a unified Power BI star schema — surfacing PO aging, spend, vendor performance, and anomaly detection in one place.",
-    cover: { url: SEED_PROJECT, alt: "Procurement analytics dashboard preview (placeholder)" },
+    cover: { url: "/work/procurement.jpg", alt: "Procurement analytics dashboard preview" },
     images: [],
     tags: ["Procurement", "Operations", "Power BI"],
     metrics: [
@@ -301,7 +293,7 @@ export const SEED_PROJECTS: Project[] = [
     summary:
       "Retail sales analytics with a reusable star-schema model, YoY growth measures, and dynamic KPIs.",
     body: "## US Merchant Sales\n\nRetail sales analytics built on a star-schema model with year-over-year growth measures and dynamic KPIs — delivered as a reusable, scalable dashboard template.",
-    cover: { url: SEED_PROJECT, alt: "US merchant sales dashboard preview (placeholder)" },
+    cover: { url: "/work/merchant-sales.jpg", alt: "US merchant sales dashboard preview" },
     images: [],
     tags: ["Retail", "Sales", "Power BI"],
     metrics: [
@@ -322,7 +314,7 @@ export const SEED_PROJECTS: Project[] = [
     summary:
       "5,000+ complaints across 12 categories with SLA tracking; reduced unresolved backlog by 30%.",
     body: "",
-    cover: { url: SEED_PROJECT, alt: "Complaint management dashboard preview (placeholder)" },
+    cover: { url: "/work/complaints.jpg", alt: "Complaint management dashboard preview" },
     images: [],
     tags: ["Operations", "Consumer"],
     metrics: [
@@ -340,7 +332,7 @@ export const SEED_PROJECTS: Project[] = [
     slug: "employee-performance-dashboard",
     summary: "200+ KPIs across 8 departments in a single corporate performance view.",
     body: "",
-    cover: { url: SEED_PROJECT, alt: "Employee performance dashboard preview (placeholder)" },
+    cover: { url: "/work/employee-performance.jpg", alt: "Employee performance dashboard preview" },
     images: [],
     tags: ["HR", "Corporate"],
     metrics: [
@@ -359,7 +351,7 @@ export const SEED_PROJECTS: Project[] = [
     summary:
       "Streamlit + Random Forest (85% accuracy) on 1,500+ employees; ~15% simulated turnover-risk reduction.",
     body: "",
-    cover: { url: SEED_PROJECT, alt: "Employee churn prediction app preview (placeholder)" },
+    cover: { url: "/work/churn-app.jpg", alt: "Employee churn prediction app preview" },
     images: [],
     tags: ["Machine Learning", "HR"],
     metrics: [
@@ -378,7 +370,7 @@ export const SEED_PROJECTS: Project[] = [
     summary:
       "50+ KPIs across finance, sales, and HR; saves 20+ hours per reporting cycle.",
     body: "",
-    cover: { url: SEED_PROJECT, alt: "Performance reporting template preview (placeholder)" },
+    cover: { url: "/work/reporting-template.jpg", alt: "Performance reporting template preview" },
     images: [],
     tags: ["Finance", "Cross-industry"],
     metrics: [
@@ -395,8 +387,8 @@ export const SEED_PROJECTS: Project[] = [
 export const SEED_CLIENTS: Client[] = [
   {
     id: "seed-client-1",
-    name: "Global Health Initiative (sample)",
-    logo: { url: SEED_LOGO, alt: "Global Health Initiative logo (placeholder)" },
+    name: "World Health Organization",
+    logo: { url: "/clients/who.png", alt: "World Health Organization logo" },
     sectorGroup: "International & Development",
     websiteUrl: "",
     order: 0,
@@ -404,8 +396,8 @@ export const SEED_CLIENTS: Client[] = [
   },
   {
     id: "seed-client-2",
-    name: "Development Partners Network (sample)",
-    logo: null,
+    name: "UNICEF",
+    logo: { url: "/clients/unicef.png", alt: "UNICEF logo" },
     sectorGroup: "International & Development",
     websiteUrl: "",
     order: 1,
@@ -413,17 +405,17 @@ export const SEED_CLIENTS: Client[] = [
   },
   {
     id: "seed-client-3",
-    name: "Northwind Technologies (sample)",
-    logo: { url: SEED_LOGO, alt: "Northwind Technologies logo (placeholder)" },
-    sectorGroup: "Corporate & Technology",
+    name: "UNFPA",
+    logo: { url: "/clients/unfpa.png", alt: "UNFPA logo" },
+    sectorGroup: "International & Development",
     websiteUrl: "",
     order: 2,
     visible: true,
   },
   {
     id: "seed-client-4",
-    name: "Contoso Retail Group (sample)",
-    logo: null,
+    name: "Pakistan Stock Exchange",
+    logo: { url: "/clients/psx.png", alt: "Pakistan Stock Exchange logo" },
     sectorGroup: "Corporate & Technology",
     websiteUrl: "",
     order: 3,
@@ -431,91 +423,80 @@ export const SEED_CLIENTS: Client[] = [
   },
   {
     id: "seed-client-5",
-    name: "Independent Study: Workforce Attrition (sample)",
-    logo: { url: SEED_LOGO, alt: "Independent case study logo (placeholder)" },
-    sectorGroup: "Independent Case Studies",
+    name: "Progatix",
+    logo: { url: "/clients/progatix.png", alt: "Progatix logo" },
+    sectorGroup: "Corporate & Technology",
     websiteUrl: "",
     order: 4,
     visible: true,
   },
   {
     id: "seed-client-6",
-    name: "Independent Study: Retail Forecasting (sample)",
-    logo: null,
-    sectorGroup: "Independent Case Studies",
+    name: "Sanitario",
+    logo: { url: "/clients/sanitario.png", alt: "Sanitario logo" },
+    sectorGroup: "Corporate & Technology",
     websiteUrl: "",
     order: 5,
     visible: true,
   },
+  {
+    id: "seed-client-7",
+    name: "Ornavo",
+    logo: { url: "/clients/ornavo.png", alt: "Ornavo logo" },
+    sectorGroup: "Corporate & Technology",
+    websiteUrl: "",
+    order: 6,
+    visible: true,
+  },
+  {
+    id: "seed-client-8",
+    name: "ABC Technologies",
+    logo: { url: "/clients/abc-technologies.png", alt: "ABC Technologies logo" },
+    sectorGroup: "Corporate & Technology",
+    websiteUrl: "",
+    order: 7,
+    visible: true,
+  },
+  {
+    id: "seed-client-9",
+    name: "IBM HR dataset (case study)",
+    logo: { url: "/clients/ibm.png", alt: "IBM HR dataset logo" },
+    sectorGroup: "Independent Case Studies",
+    websiteUrl: "",
+    order: 8,
+    visible: true,
+  },
 ];
 
-export const SEED_REVIEWS: Review[] = [
-  {
-    id: "seed-review-1",
-    name: "Sample Client (placeholder)",
-    quote:
-      "Datadive turned a tangle of spreadsheets into dashboards our whole team actually uses. Decisions are faster and better informed.",
-    role: "Operations Director",
-    company: "Sample Organization",
-    avatar: { url: SEED_AVATAR, alt: "Placeholder reviewer avatar" },
-    rating: 5,
-    order: 0,
-    published: true,
-  },
-  {
-    id: "seed-review-2",
-    name: "Sample Client (placeholder)",
-    quote:
-      "The predictive model gave us early warning on attrition we never had before. Clear, practical, and well explained.",
-    role: "Head of People",
-    company: "Sample Company",
-    avatar: { url: SEED_AVATAR, alt: "Placeholder reviewer avatar" },
-    rating: 5,
-    order: 1,
-    published: true,
-  },
-  {
-    id: "seed-review-3",
-    name: "Sample Client (placeholder)",
-    quote:
-      "Reliable delivery and genuinely useful insight. Datadive feels like an extension of our own analytics team.",
-    role: "Program Manager",
-    company: "Sample NGO",
-    avatar: null,
-    rating: 4,
-    order: 2,
-    published: true,
-  },
-];
+export const SEED_REVIEWS: Review[] = [];
 
 export const SEED_TEAM: TeamMember[] = [
   {
     id: "seed-team-1",
     name: "Mehdi Abbas",
     role: "Founder & Lead Data Analyst",
-    bio: "Leads Datadive's analytics practice, turning complex data into clear decisions for clients worldwide.",
-    photo: { url: SEED_AVATAR, alt: "Portrait of Mehdi Abbas (placeholder)" },
+    bio: "Leads every engagement end to end — from messy source data to Power BI models, dashboards and ML forecasts that clients actually use.",
+    photo: { url: "/team/mehdi-abbas.jpg", alt: "Portrait of Mehdi Abbas" },
     linkedinUrl: "",
     order: 0,
     visible: true,
   },
   {
     id: "seed-team-2",
-    name: "Syed Ali Wazir Tufail",
+    name: "Syed Ali",
     role: "Creative Design & Visualization Expert",
-    bio: "Designs the dashboards and visual stories that make Datadive's analytics intuitive and engaging.",
-    photo: { url: SEED_AVATAR, alt: "Portrait of Syed Ali Wazir Tufail (placeholder)" },
+    bio: "Designs the dashboards and visual stories that make complex numbers intuitive at a glance.",
+    photo: { url: "/team/syed-ali.jpg", alt: "Portrait of Syed Ali" },
     linkedinUrl: "",
     order: 1,
     visible: true,
   },
   {
     id: "seed-team-3",
-    // Placeholder NAME (confirm with client); the ROLE is known from source.
-    name: "Team Member (name to be confirmed)",
+    name: "Wazir Tufail",
     role: "Full-Stack & DevOps Engineer",
-    bio: "Builds and operates the pipelines, apps, and infrastructure behind Datadive's solutions.",
-    photo: { url: SEED_AVATAR, alt: "Placeholder team member portrait" },
+    bio: "Builds the pipelines, apps and cloud infrastructure that keep your data fresh and your reports automated.",
+    photo: { url: "/team/wazir-tufail.jpg", alt: "Portrait of Wazir Tufail" },
     linkedinUrl: "",
     order: 2,
     visible: true,
@@ -530,7 +511,7 @@ export const SEED_BLOG_POSTS: BlogPost[] = [
     excerpt:
       "A placeholder post: common anti-patterns that quietly erode trust in your analytics — and how to fix them.",
     body: "## Dashboards that fight you\n\n_This is a clearly-labeled placeholder post._\n\nGreat dashboards answer a question before you ask it. Here are five signs yours are getting in the way, and practical fixes for each.",
-    cover: { url: SEED_COVER, alt: "Abstract dashboard illustration (placeholder)" },
+    cover: { url: "/work/hr-attrition.jpg", alt: "Attrition analysis dashboard" },
     author: "Datadive",
     publishDate: "2024-01-15",
     published: true,
@@ -545,7 +526,7 @@ export const SEED_BLOG_POSTS: BlogPost[] = [
     excerpt:
       "A placeholder post: a field-tested checklist for turning messy source data into something you can trust.",
     body: "## A practical ETL checklist\n\n_This is a clearly-labeled placeholder post._\n\nClean inputs make clean decisions. Walk through the extract, transform, and load checkpoints we use on every engagement.",
-    cover: { url: SEED_COVER, alt: "Data pipeline illustration (placeholder)" },
+    cover: { url: "/work/procurement.jpg", alt: "Procurement analytics dashboard" },
     author: "Datadive",
     publishDate: "2024-02-02",
     published: true,

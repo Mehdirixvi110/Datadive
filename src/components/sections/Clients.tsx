@@ -20,10 +20,10 @@ function ClientMark({ client }: { client: Client }) {
       <Image
         src={client.logo.url}
         alt={client.logo.alt}
-        width={160}
-        height={64}
-        sizes="160px"
-        className="h-12 w-auto object-contain opacity-80 transition-opacity hover:opacity-100"
+        width={200}
+        height={96}
+        sizes="200px"
+        className="max-h-14 w-auto object-contain"
       />
     );
   }
@@ -47,7 +47,7 @@ export function Clients({ clients }: { clients: Client[] }) {
       <SectionHeading
         eyebrow="Trusted by"
         title="Clients & collaborations"
-        subtitle="Organizations we've partnered with across development, corporate, and independent work."
+        subtitle="From UN agencies to listed companies and fast-growing brands, we've delivered data work that leadership teams rely on."
       />
       <div className="mt-14 flex flex-col gap-10">
         {grouped.map(({ group, items }) => (
@@ -55,11 +55,12 @@ export function Clients({ clients }: { clients: Client[] }) {
             <h3 className="text-center font-mono text-small uppercase tracking-widest text-muted">
               {group}
             </h3>
-            <ul className="flex flex-wrap items-center justify-center gap-x-10 gap-y-6">
+            <ul className="flex flex-wrap items-center justify-center gap-4">
               {items.map((client) => (
                 <li
                   key={client.id}
-                  className="flex h-12 items-center justify-center"
+                  title={client.name}
+                  className="flex h-24 w-40 items-center justify-center rounded-xl bg-white p-4 shadow-lg shadow-black/30 ring-1 ring-white/10 transition-transform duration-200 hover:-translate-y-1 sm:w-48"
                 >
                   {client.websiteUrl ? (
                     <a

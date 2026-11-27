@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SaaS Revenue &amp; Retention Dashboard · Datadive demo</title>
+<meta name="description" content="Interactive SaaS MRR, net revenue retention, cohort and churn dashboard built by Datadive. Sample data.">
+<meta property="og:title" content="SaaS Revenue & Retention Dashboard · Datadive">
+<meta name="theme-color" content="#07061a">
+<link rel="icon" href="favicon.ico"><link rel="stylesheet" href="demos/demo.css">
+<script src="demos/vendor/echarts.min.js"></script>
+<style>
+  body.theme-saas { background-image: linear-gradient(rgba(167, 139, 250, .05) 1px, transparent 1px), linear-gradient(90deg, rgba(167, 139, 250, .05) 1px, transparent 1px); background-size: 48px 48px; }
+  .term { font: 500 12.5px var(--mono); color: #c4b5fd; background: rgba(8, 6, 26, .7); border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px; margin-top: 14px; display: inline-flex; gap: 18px; flex-wrap: wrap; }
+  .term span { color: var(--dim); } .term b { color: #a3e635; font-weight: 700; } .term i { color: #22d3ee; font-style: normal; }
+  .term .cur { display: inline-block; width: 8px; height: 14px; background: #a78bfa; vertical-align: -2px; animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  .orbit-core { position: absolute; left: 50%; bottom: 4px; transform: translateX(-50%); padding: 4px 12px; border-radius: 999px; background: rgba(8,6,26,.7); border: 1px solid var(--border); text-align: center; pointer-events: none; font-family: var(--mono); }
+  .orbit-core b { display: block; color: #fff; font-size: 15px; text-shadow: 0 0 12px #8b5cf6; } .orbit-core span { font-size: 9.5px; color: #c4b5fd; letter-spacing: .12em; }
+  .plan-leg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+  .plan-leg div { padding: 8px 10px; border-radius: 12px; background: var(--card2); border: 1px solid var(--border); cursor: pointer; transition: all .2s; min-width: 0; }
+  .plan-leg div:hover, .plan-leg div.on { border-color: var(--c); box-shadow: 0 0 0 1px var(--c) inset; }
+  .plan-leg i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--c); box-shadow: 0 0 8px var(--c); margin-right: 6px; }
+  .plan-leg small { display: block; color: var(--dim); font-size: 11px; margin-top: 2px; } .plan-leg b { font-family: var(--mono); font-size: 13px; color: #fff; }
+</style>
+</head>
+<body>
+<div class="app">
+<main>
+  <div class="top">
+    <button class="menu-btn" aria-label="Menu" data-i="menu"></button>
+    <span class="pill"><span class="dot"></span>Interactive demo · sample data for a fictional SaaS company</span>
+    <div class="who"><span class="av" data-i="zap"></span>Pulsetrack</div>
+  </div>
+
+  <section class="hero">
+    <div>
+      <span class="pill" data-i="cloud"> SaaS · B2B subscription</span>
+      <h1>Revenue, Retention &amp; Churn</h1>
+      <p>The numbers founders and investors ask for: <b>MRR</b>, <b>net revenue retention</b>, <b>cohorts</b> and <b>churn risk</b>, for a team-analytics product with 729 paying companies. Pick a plan to filter.</p>
+      <div class="term" id="term"></div>
+    </div>
+    <div class="filters"><span class="lbl" data-i="filter"> Plan</span><div class="chips" id="chips"></div></div>
+  </section>
+
+  <div class="kpis" id="kpis"></div>
+
+  <div class="grid g-2-1">
+    <div class="card rv">
+      <h3><span class="hi" data-i="chart"></span>MRR movements</h3>
+      <p class="sub">Each month: <b>new</b> and <b>expansion</b> MRR added (up), <b>contraction</b> and <b>churn</b> lost (down). The white line is net new MRR.</p>
+      <div class="chart tall" id="mov"></div>
+    </div>
+    <div class="card rv">
+      <h3><span class="hi" data-i="orbit"></span>Customer orbit</h3>
+      <p class="sub">All 729 accounts orbiting the MRR core. Ring = plan, dot size = what they pay. <b>Drag</b> to tilt, <b>click</b> a ring.</p>
+      <div class="three-wrap" id="orbit"><div class="orbit-core"><span>CORE MRR </span><b id="coreMrr" style="display:inline"></b></div></div>
+      <div class="plan-leg" id="pleg"></div>
+    </div>
+  </div>
+
+  <div class="grid g-1-1">
+    <div class="card rv">
+      <h3><span class="hi" data-i="waterfall"></span>MRR bridge: Oct 25 → Oct 26</h3>
+      <p class="sub">How MRR got from where it was a year ago to today.</p>
+      <div class="chart" id="bridge" style="height:330px"></div>
+    </div>
+    <div class="card rv">
+      <h3><span class="hi" data-i="grid"></span>Cohort revenue retention</h3>
+      <p class="sub">Each row = customers who signed up that month. Cells = their MRR vs month 0. <b style="color:#a3e635">Over 100%</b> = they grew.</p>
+      <div class="chart" id="cohort" style="height:330px"></div>
+    </div>
+  </div>
+
+  <div class="grid g-3">
+    <div class="card rv">
+      <h3><span class="hi" data-i="activity"></span>Seat engagement</h3>
+      <p class="sub">Accounts by share of paid seats active weekly. <b>Under 25%</b> = churn risk.</p>
+      <div class="chart" id="seats"></div>
+    </div>
+    <div class="card rv">
+      <h3><span class="hi" data-i="globe"></span>MRR by region</h3>
+      <p class="sub">Current MRR split by customer region.</p>
+      <div class="chart" id="region"></div>
+    </div>
+    <div class="card rv">
+      <h3><span class="hi" data-i="plug"></span>MRR by acquisition channel</h3>
+      <p class="sub">How today's paying customers first found the product.</p>
+      <div class="chart" id="chan"></div>
+    </div>
+  </div>
+
+  <div class="card rv" style="margin-bottom:16px">
+    <h3><span class="hi" data-i="bulb"></span>What the data says</h3>
+    <div class="insights row3" id="ins"></div>
+  </div>
+
+  <div class="foot rv">
+    <div><h4>Board-ready SaaS metrics, refreshed automatically.</h4><p>We connect Stripe, Chargebee or your database plus product analytics, and define MRR, NRR and churn the way investors expect.</p></div>
+    <a class="btn" href="https://datadive-analytics.netlify.app/#contact">Get a free first look</a>
+  </div>
+  <p class="note">Demo built by Datadive with generated sample data for a fictional company. No real customer data is shown.</p>
+</main>
+</div>
+
+<script type="module">
+import { shell, chips, setChip, kpis, chart, money, kmoney, num, pct, mlabel, grad, fade, insights, narrow } from "./demos/demo.js";
+import { orbit } from "./demos/saasviz.js";
+shell("saas", "saas");
+const D = await (await fetch("demos/data/saas.json")).json();
+const PC = { Starter: "#22d3ee", Growth: "#8b5cf6", Scale: "#f472b6" }, LIME = "#a3e635", RED = "#fb7185", AMB = "#fbbf24";
+let sel = "All";
+const chipEl = document.getElementById("chips");
+chips(chipEl, Object.keys(D.slices), pick);
+function pick(v) { sel = v === sel && v !== "All" ? "All" : v; setChip(chipEl, sel); O.focus(sel); render(); }
+
+const O = orbit(document.getElementById("orbit"), D.orbit, D.plans, D.plans.map((p) => PC[p]), pick);
+const pleg = document.getElementById("pleg");
+pleg.addEventListener("click", (e) => { const d = e.target.closest("[data-p]"); if (d) pick(d.dataset.p); });
+const mov = chart("mov"), bridge = chart("bridge"), cohort = chart("cohort"), seats = chart("seats"), region = chart("region"), chan = chart("chan");
+
+function render() {
+  const s = D.slices[sel], k = s.kpi, b = s.bridge;
+  document.getElementById("term").innerHTML = `<span>$ datadive metrics --plan=${sel.toLowerCase()}</span> <i>mrr</i>=<b>${money(k.mrr)}</b> <i>nrr</i>=<b>${k.nrr}%</b> <i>arr</i>=<b>${kmoney(k.arr)}</b><span class="cur"></span>`;
+  document.getElementById("coreMrr").textContent = kmoney(k.mrr);
+  pleg.innerHTML = D.planmix.map((p) => `<div data-p="${p.name}" class="${sel === p.name ? "on" : ""}" style="--c:${PC[p.name]}"><i></i>${p.name}<small>${num(p.n)} accounts</small><b>${kmoney(p.mrr)}</b></div>`).join("");
+
+  kpis(document.getElementById("kpis"), [
+    { cls: "g-violet", icon: "infinity", top: "Monthly recurring", label: "MRR · Oct 26", value: k.mrr, fmt: kmoney, spark: s.mrr, delta: `${(k.mrr / k.mrr_prev).toFixed(1)}× in 12 months`, deltaUp: true },
+    { cls: "g-indigo", icon: "trend", top: "Annual run-rate", label: "ARR", value: k.arr, fmt: kmoney },
+    { cls: k.nrr >= 100 ? "g-lime" : "g-rose", icon: "repeat", top: "Net revenue", label: "Retention", value: k.nrr, fmt: (v) => pct(v), delta: "Oct 25 cohort", deltaUp: k.nrr >= 100 },
+    { cls: "g-cyan", icon: "users", top: "Paying", label: "Customers", value: k.cust, fmt: num },
+    { cls: "g-rose", icon: "userminus", top: "Avg monthly", label: "Logo churn", value: k.lchurn, fmt: (v) => pct(v, 2) },
+    { cls: "g-fuchsia", icon: "cpu", top: "Revenue per", label: "Account", value: k.arpa, fmt: (v) => money(v), delta: `${k.seats}% seats active` },
+  ]);
+
+  const m = s.mov;
+  mov.setOption({
+    tooltip: { trigger: "axis", axisPointer: { type: "shadow", shadowStyle: { color: "rgba(139,92,246,.08)" } },
+      formatter: (p) => `<b>${p[0].axisValue}</b><br>${p.map((x) => `${x.marker} ${x.seriesName}: <b>${x.value >= 0 ? "+" : ""}${money(x.value)}</b>`).join("<br>")}` },
+    legend: { top: 0, right: narrow() ? "center" : 0 }, grid: { left: 6, right: 6, top: narrow() ? 58 : 36, bottom: 4, containLabel: true },
+    xAxis: { type: "category", data: m.map((x) => mlabel(x.m)), axisLabel: { interval: narrow() ? 2 : 0 } },
+    yAxis: { type: "value", axisLabel: { formatter: kmoney } },
+    series: [
+      { name: "New", type: "bar", stack: "a", data: m.map((x) => x.new), barWidth: "50%", itemStyle: { color: grad("#a78bfa", "#6d28d9") } },
+      { name: "Expansion", type: "bar", stack: "a", data: m.map((x) => x.exp), itemStyle: { color: grad(LIME, "#65a30d"), borderRadius: [6, 6, 0, 0] } },
+      { name: "Contraction", type: "bar", stack: "a", data: m.map((x) => -x.con), itemStyle: { color: AMB } },
+      { name: "Churn", type: "bar", stack: "a", data: m.map((x) => -x.churn), itemStyle: { color: grad("#be123c", RED), borderRadius: [0, 0, 6, 6] } },
+      { name: "Net new", type: "line", data: m.map((x) => x.new + x.exp - x.con - x.churn), smooth: true, symbol: "circle", symbolSize: 7,
+        lineStyle: { width: 3, color: "#fff", shadowColor: "rgba(196,181,253,.8)", shadowBlur: 12 }, itemStyle: { color: "#fff", borderColor: "#8b5cf6", borderWidth: 2 }, z: 5 },
+    ],
+    animationDuration: 1200,
+  }, true);
+
+  // waterfall
+  const steps = [["Oct 25", b.start, 0, "#64748b"], ["New", b.new, b.start, "#8b5cf6"], ["Expansion", b.exp, b.start + b.new, LIME],
+    ["Contraction", -b.con, b.start + b.new + b.exp - b.con, AMB], ["Churn", -b.churn, b.end, RED], ["Oct 26", b.end, 0, "#22d3ee"]];
+  bridge.setOption({
+    tooltip: { trigger: "axis", axisPointer: { type: "shadow", shadowStyle: { color: "rgba(139,92,246,.08)" } }, formatter: (p) => { const st = steps[p[0].dataIndex]; return `<b>${st[0]}</b><br>${st[1] >= 0 && st[2] ? "+" : ""}${money(st[1])}`; } },
+    grid: { left: 6, right: 6, top: 30, bottom: 4, containLabel: true },
+    xAxis: { type: "category", data: steps.map((x) => (narrow() ? { "Oct 25": "Start", Expansion: "Exp.", Contraction: "Contr.", "Oct 26": "Now" }[x[0]] || x[0] : x[0])), axisLabel: { color: "#cfc9f0", interval: 0, fontSize: narrow() ? 10 : 12 } },
+    yAxis: { type: "value", axisLabel: { formatter: kmoney } },
+    series: [
+      { type: "bar", stack: "w", silent: true, itemStyle: { color: "transparent" }, data: steps.map((x) => x[2]) },
+      { type: "bar", stack: "w", barWidth: "56%", data: steps.map((x) => ({ value: Math.abs(x[1]), itemStyle: { color: grad(x[3], fade(x[3], .45)), borderRadius: 8, shadowColor: fade(x[3], .5), shadowBlur: 14 } })),
+        label: { show: true, position: "top", color: "#fff", fontWeight: 700, fontFamily: "JetBrains Mono, monospace", fontSize: narrow() ? 9 : 11.5,
+          formatter: (p) => { const st = steps[p.dataIndex]; return (st[2] && st[0] !== "Oct 26" ? (st[1] >= 0 ? "+" : "−") : "") + kmoney(Math.abs(st[1])); } } },
+    ],
+  }, true);
+
+  // cohort heatmap
+  const C = s.cohorts, cells = [];
+  C.forEach((row, ri) => row.r.forEach((v, j) => cells.push([j, ri, v])));
+  cohort.setOption({
+    tooltip: { formatter: (p) => `<b>${mlabel(C[p.value[1]].c)} cohort</b> (${C[p.value[1]].n} accounts)<br>Month ${p.value[0]}: <b>${p.value[2]}%</b> of starting MRR` },
+    grid: { left: 4, right: 4, top: 4, bottom: 44, containLabel: true },
+    xAxis: { type: "category", data: [...Array(13).keys()].map((i) => "M" + i), position: "top", axisLabel: { fontSize: 10.5 } },
+    yAxis: { type: "category", data: C.map((r) => mlabel(r.c)), inverse: true, axisLabel: { color: "#cfc9f0", fontSize: 11 } },
+    visualMap: { min: 40, max: 180, orient: "horizontal", left: "center", bottom: 0, itemWidth: 10, itemHeight: 160, text: ["Grew", "Shrank"], textStyle: { color: "#a59fc8" },
+      inRange: { color: ["#be123c", "#fb7185", "#4c1d95", "#8b5cf6", "#22d3ee", "#a3e635"] } },
+    series: [{ type: "heatmap", data: cells, label: { show: !narrow(), fontSize: 9.5, color: "#fff", fontFamily: "JetBrains Mono, monospace", formatter: (p) => p.value[2] },
+      itemStyle: { borderColor: "#0d0b26", borderWidth: 2, borderRadius: 4 } }],
+  }, true);
+
+  const sc = [RED, AMB, "#8b5cf6", LIME];
+  seats.setOption({
+    tooltip: { trigger: "axis", axisPointer: { type: "none" }, formatter: (p) => `<b>${p[0].name} of seats active</b><br>${num(p[0].value)} accounts` },
+    grid: { left: 4, right: 4, top: 26, bottom: 4, containLabel: true },
+    xAxis: { type: "category", data: s.seats_bucket.map((x) => x.name), axisLabel: { color: "#cfc9f0" } },
+    yAxis: { type: "value" },
+    series: [{ type: "bar", barWidth: "54%", data: s.seats_bucket.map((x, i) => ({ value: x.value, itemStyle: { color: grad(sc[i], fade(sc[i], .2)), borderRadius: [10, 10, 3, 3], shadowColor: fade(sc[i], .5), shadowBlur: 12 } })),
+      label: { show: true, position: "top", color: "#fff", fontWeight: 700, fontFamily: "JetBrains Mono, monospace" } }],
+  }, true);
+
+  const RC = ["#8b5cf6", "#22d3ee", "#f472b6", LIME, AMB];
+  const short = { "North America": "N. America", "UK & Ireland": "UK & IE" };
+  region.setOption({
+    tooltip: { formatter: (p) => `${p.marker} ${p.name}<br><b>${money(p.value)}</b> · ${p.percent}%` },
+    series: [{ type: "pie", radius: ["38%", "58%"], center: ["50%", "50%"], itemStyle: { borderRadius: 8, borderColor: "#110e2c", borderWidth: 3 },
+      label: { formatter: (p) => (p.name.length > 9 ? [p.name.slice(0, p.name.lastIndexOf(" ")), p.name.slice(p.name.lastIndexOf(" ") + 1)] : [p.name]).map((w) => `{n|${w}}`).join("\n") + `\n{p|${Math.round(p.percent)}%}`, rich: { n: { color: "#a59fc8", fontSize: 11 }, p: { color: "#fff", fontWeight: 700, fontSize: 13, padding: [2, 0, 0, 0] } } },
+      labelLine: { length: 8, length2: 8, lineStyle: { color: "rgba(196,181,253,.35)" } },
+      data: s.region.map((x, i) => ({ ...x, itemStyle: { color: grad(RC[i % 5], fade(RC[i % 5], .5)) } })), animationType: "scale" }],
+    graphic: [{ type: "text", left: "center", top: "middle", style: { text: kmoney(k.mrr), fill: "#fff", font: "700 16px JetBrains Mono, monospace" } }],
+  }, true);
+
+  const ch = [...s.channel].reverse();
+  chan.setOption({
+    tooltip: { trigger: "axis", axisPointer: { type: "none" }, formatter: (p) => `<b>${p[0].name}</b><br>MRR: <b>${money(p[0].value)}</b>` },
+    grid: { left: 4, right: 56, top: 4, bottom: 4, containLabel: true },
+    xAxis: { type: "value", axisLabel: { show: false }, splitLine: { show: false } },
+    yAxis: { type: "category", data: ch.map((x) => x.name), axisLabel: { color: "#cfc9f0" } },
+    series: [{ type: "bar", data: ch.map((x) => x.value), barWidth: 14, showBackground: true, backgroundStyle: { color: "rgba(255,255,255,.04)", borderRadius: 8 },
+      itemStyle: { borderRadius: 8, color: grad("rgba(34,211,238,.25)", "#22d3ee", true) }, label: { show: true, position: "right", color: "#fff", fontWeight: 600, fontFamily: "JetBrains Mono, monospace", formatter: (p) => kmoney(p.value) } }],
+  }, true);
+
+  const A = D.slices, risk = A.All.seats_bucket[0], ab = A.All.bridge;
+  insights(document.getElementById("ins"), [
+    ["up", "trend", `NRR ${A.All.kpi.nrr}%: existing customers grow`, `Last October's customers now pay ${(A.All.kpi.nrr - 100).toFixed(0)}% more, even after churn. Expansion added ${kmoney(ab.exp)} of MRR this year. Scale accounts lead at ${A.Scale.kpi.nrr}%.`],
+    ["bad", "userminus", `Starter keeps only ${A.Starter.kpi.nrr}% of its revenue`, `Starter customers churn or shrink far more. An onboarding sequence and an upgrade nudge at the seat limit are the first things to test.`],
+    ["act", "activity", `${risk.value} accounts use under 25% of their seats`, `Low seat activity is a common early warning sign of churn. Send this list to customer success every Monday.`],
+  ]);
+}
+render();
+</script>
+</body>
+</html>

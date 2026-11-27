@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shopify Store Performance Dashboard · Datadive demo</title>
+<meta name="description" content="Interactive Shopify sales, margin and repeat-customer dashboard built by Datadive. Sample data.">
+<meta property="og:title" content="Shopify Store Performance Dashboard · Datadive">
+<meta name="theme-color" content="#07110d">
+<link rel="icon" href="favicon.ico"><link rel="stylesheet" href="demos/demo.css">
+<script src="demos/vendor/echarts.min.js"></script>
+<style>
+  .impact { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+  .impact > div > div { display: block; }
+  .impact > div { display: flex; align-items: center; gap: 10px; padding: 9px 14px 9px 10px; border-radius: 14px; background: var(--card2); border: 1px solid var(--border); }
+  .impact i { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; background: var(--c); color: #04140e; }
+  .impact i svg { width: 17px; height: 17px; }
+  .impact > div b { display: block; font: 800 18px var(--disp); color: #fff; letter-spacing: -.01em; } .impact > div span { font-size: 11.5px; color: var(--muted); }
+  /* live order stream */
+  .feed { position: relative; height: 340px; overflow: hidden; margin-top: 10px; mask-image: linear-gradient(#000 78%, transparent); -webkit-mask-image: linear-gradient(#000 78%, transparent); }
+  .order { position: absolute; left: 0; right: 0; height: 58px; display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px; border-radius: 14px;
+    background: var(--card2); border: 1px solid var(--border); transition: transform .6s cubic-bezier(.2, .8, .2, 1), opacity .6s; }
+  .order.new { background: linear-gradient(90deg, rgba(16, 185, 129, .16), transparent); border-color: var(--a1-line); }
+  .order .oi { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; background: var(--c); color: #04140e; }
+  .order .oi svg { width: 18px; height: 18px; }
+  .order b { display: block; font-size: 13.5px; color: var(--head); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .order small { display: block; color: var(--dim); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .order small em { font-style: normal; color: var(--muted); }
+  .order .amt { text-align: right; font: 700 15px var(--mono); color: #6ee7b7; } .order .amt small { display: block; font: 500 10.5px Inter; color: var(--dim); }
+  .cc { display: inline-block; font: 700 10px var(--mono); padding: 1px 5px; border-radius: 4px; background: rgba(255, 255, 255, .08); color: #d1fae5; margin-right: 4px; }
+  .feed-head { display: flex; align-items: center; justify-content: space-between; }
+  .live { display: inline-flex; align-items: center; gap: 6px; font: 700 10.5px var(--mono); letter-spacing: .1em; color: #34d399; padding: 4px 9px; border-radius: 999px; background: rgba(16, 185, 129, .12); }
+  .live::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #34d399; animation: pulse 1.4s infinite; box-shadow: 0 0 0 4px rgba(52, 211, 153, .2); }
+  .cat-ic { color: #04140e; }
+</style>
+</head>
+<body>
+<div class="app">
+<main>
+  <div class="top">
+    <button class="menu-btn" aria-label="Menu" data-i="menu"></button>
+    <span class="pill"><span class="dot"></span>Interactive demo · sample data for a fictional store</span>
+    <div class="who"><span class="av" data-i="bag"></span>Northleaf Goods</div>
+  </div>
+
+  <section class="hero">
+    <div>
+      <span class="pill" data-i="store"> Shopify · Home &amp; gifting brand</span>
+      <h1>Store Performance &amp; Customer Growth</h1>
+      <p>Where the money comes from, what it costs to win a customer, and whether buyers come back, for a store shipping to <b>7 countries</b>. Click a country on the globe, or the buttons, to filter every chart.</p>
+      <div class="impact" id="impact"></div>
+    </div>
+    <div class="filters"><span class="lbl" data-i="filter"> Ship country</span><div class="chips" id="chips"></div></div>
+  </section>
+
+  <div class="kpis" id="kpis"></div>
+
+  <div class="grid g-2-1">
+    <div class="card rv">
+      <h3><span class="hi" data-i="trend"></span>Net sales &amp; orders</h3>
+      <p class="sub">Monthly net sales (line) against order volume (bars). <b>Drag the slider</b> to zoom into any period.</p>
+      <div class="chart tall" id="trend"></div>
+    </div>
+    <div class="card rv">
+      <div class="feed-head"><h3><span class="hi" data-i="cart"></span>Order stream</h3><span class="live">LIVE REPLAY</span></div>
+      <p class="sub">The store's latest orders, replayed from the sample data.</p>
+      <div class="feed" id="feed"></div>
+    </div>
+  </div>
+
+  <div class="grid g-1-2">
+    <div class="card rv">
+      <h3><span class="hi" data-i="globe"></span>Where sales ship</h3>
+      <p class="sub">Pillar height = net sales. <b>Drag</b> to spin, <b>click</b> a pillar to filter.</p>
+      <div class="three-wrap" id="globe" style="height:270px"></div><div class="legend3d" id="glegend"></div>
+    </div>
+    <div class="card rv">
+      <h3><span class="hi" data-i="cal"></span>Every day of the year</h3>
+      <p class="sub" id="calsub">Daily net sales, Nov 2025 – Oct 2026.</p>
+      <div class="chart" id="cal" style="height:236px"></div>
+      <div class="impact" id="calstats" style="margin-top:6px"></div>
+    </div>
+  </div>
+
+  <div class="grid g-3">
+    <div class="card rv">
+      <h3><span class="hi" data-i="tag"></span>Category revenue &amp; margin</h3>
+      <p class="sub">Revenue and gross margin per category, last 12 months.</p>
+      <div class="chart" id="cat"></div>
+    </div>
+    <div class="card rv">
+      <h3><span class="hi" data-i="target"></span>Sales by marketing source</h3>
+      <p class="sub">Where the last 12 months of net sales came from.</p>
+      <div class="chart" id="src"></div>
+    </div>
+    <div class="card rv">
+      <h3><span class="hi" data-i="repeat"></span>Do new customers come back?</h3>
+      <p class="sub">New customers per month (bars) and the % who reorder within <b>90 days</b> (line).</p>
+      <div class="chart" id="coh"></div>
+    </div>
+  </div>
+
+  <div class="grid g-3-2">
+    <div class="card rv">
+      <h3><span class="hi" data-i="box"></span>Best sellers</h3>
+      <p class="sub">Top products by net revenue, last 12 months.</p>
+      <div class="t-wrap"><table class="t" id="top"></table></div>
+    </div>
+    <div class="card rv">
+      <h3><span class="hi" data-i="bulb"></span>What the data says</h3>
+      <div class="insights" id="ins"></div>
+    </div>
+  </div>
+
+  <div class="foot rv">
+    <div><h4>Your Shopify data, this clear, in about a week.</h4><p>We connect Shopify, ad accounts and email, clean it, and build the dashboard you'll actually open every morning.</p></div>
+    <a class="btn" href="https://datadive-analytics.netlify.app/#contact">Get a free first look</a>
+  </div>
+  <p class="note">Demo built by Datadive with generated sample data for a fictional brand. No real customer data is shown.</p>
+</main>
+</div>
+
+<script type="module">
+import { shell, chips, setChip, kpis, chart, money, kmoney, num, pct, mlabel, grad, fade, icon, insights, narrow, MON } from "./demos/demo.js";
+import { globe } from "./demos/globe.js";
+shell("shopify", "shop");
+const D = await (await fetch("demos/data/shopify.json")).json();
+const EM = "#10b981", GOLD = "#f5b942", TEAL = "#2dd4bf", CORAL = "#fb7185";
+const CAT = { "Gift Sets": ["gift", GOLD], Candles: ["flame", CORAL], "Home Textiles": ["home", TEAL], Kitchen: ["utensils", "#38bdf8"], "Bath & Body": ["drop", "#c084fc"] };
+const CODE = { "United Kingdom": "UK", "United States": "US", Canada: "CA", Australia: "AU", Germany: "DE", Ireland: "IE", Netherlands: "NL", Other: "··" };
+const gcol = [EM, GOLD, TEAL, CORAL, "#38bdf8", "#a3e635", "#c084fc"];
+let sel = "All", G;
+const chipEl = document.getElementById("chips");
+chips(chipEl, Object.keys(D.slices), pick);
+function pick(v) { sel = v === sel && v !== "All" ? "All" : v; setChip(chipEl, sel); G?.focus(sel); legend(); render(); }
+
+function legend() {
+  document.getElementById("glegend").innerHTML = D.countries.map((c, i) => `<div data-c="${c.name}" class="${sel === c.name ? "on" : ""}"><i style="background:${gcol[i % 7]}"></i><span>${c.name}</span><b>${kmoney(c.value)}</b></div>`).join("");
+}
+document.getElementById("glegend").addEventListener("click", (e) => { const d = e.target.closest("[data-c]"); if (d) pick(d.dataset.c); });
+legend();
+G = await globe(document.getElementById("globe"), D.countries, gcol, pick);
+
+// ---- live order stream (replays the latest sample orders) ----
+const feedEl = document.getElementById("feed"), ROW = 66, SHOW = 5;
+let fi = 0; const items = [];
+function orderHTML(o, ago) {
+  const [ic, c] = CAT[o.cat] || ["bag", EM];
+  return `<span class="oi" style="--c:${c}">${icon(ic)}</span><div><b>${o.p}</b><small><span class="cc">${CODE[o.c] || o.c.slice(0, 2).toUpperCase()}</span>${o.src.replace(" (organic)", "")}</small></div>
+    <div class="amt">${money(o.v, 2)}<small>${ago}</small></div>`;
+}
+function pushOrder(first) {
+  const o = D.feed[fi++ % D.feed.length], el = document.createElement("div");
+  el.className = "order new"; el.innerHTML = orderHTML(o, "just now"); el.style.transform = `translateY(${first ? 0 : -ROW}px)`; el.style.opacity = first ? 1 : 0;
+  feedEl.prepend(el); items.unshift(el);
+  requestAnimationFrame(() => requestAnimationFrame(() => items.forEach((it, i) => {
+    it.style.transform = `translateY(${i * ROW}px)`; it.style.opacity = i < SHOW ? 1 : 0;
+    if (i > 0) { it.classList.remove("new"); it.querySelector(".amt small").textContent = `${i * 2 + 1} min ago`; }
+  })));
+  if (items.length > SHOW + 1) items.pop().remove();
+}
+for (let i = 0; i < SHOW; i++) pushOrder(true);
+setInterval(() => document.hidden || pushOrder(false), 2600);
+
+const trend = chart("trend"), cal = chart("cal"), cat = chart("cat"), src = chart("src"), coh = chart("coh");
+
+function render() {
+  const s = D.slices[sel], k = s.kpi, all = D.slices.All.kpi;
+  const yoy = (k.net / k.prev - 1) * 100;
+  document.getElementById("impact").innerHTML = [
+    ["trend", EM, `${yoy >= 0 ? "+" : ""}${yoy.toFixed(0)}%`, "sales vs last year"],
+    ["gift", GOLD, pct(s.cat.find((c) => c.name === "Gift Sets")?.rev / s.cat.reduce((a, b) => a + b.rev, 0) * 100 || 0, 0), "of revenue from gift sets"],
+    ["repeat", CORAL, pct(k.repeat90, 0), "of new buyers reorder in 90 days"],
+  ].map(([ic, c, v, t]) => `<div><i style="--c:${c}">${icon(ic)}</i><div><b>${v}</b><span>${t}</span></div></div>`).join("");
+
+  kpis(document.getElementById("kpis"), [
+    { cls: "g-em", icon: "bag", top: "Last 12 months", label: "Net sales", value: k.net, fmt: kmoney, delta: `${yoy >= 0 ? "+" : ""}${yoy.toFixed(1)}% YoY`, deltaUp: yoy >= 0, spark: s.sales.slice(-12) },
+    { cls: "g-gold", icon: "cart", top: "Last 12 months", label: "Orders", value: k.orders, fmt: num, spark: s.orders.slice(-12) },
+    { cls: "g-teal", icon: "receipt", top: "Average", label: "Order value", value: k.aov, fmt: (v) => money(v, 2) },
+    { cls: "g-sky", icon: "repeat", top: "Orders from", label: "Returning buyers", value: k.returning, fmt: (v) => pct(v) },
+    { cls: "g-lime", icon: "tag", top: "After product cost", label: "Gross margin", value: k.margin, fmt: (v) => pct(v) },
+    { cls: "g-coral", icon: "target", top: "Blended, all markets", label: "Acquisition cost", value: all.cac, fmt: (v) => money(v, 2), delta: `${kmoney(all.adspend)} ad spend` },
+  ]);
+
+  const peak = s.sales.indexOf(Math.max(...s.sales));
+  trend.setOption({
+    tooltip: { trigger: "axis", axisPointer: { type: "shadow", shadowStyle: { color: "rgba(16,185,129,.06)" } },
+      formatter: (p) => `<b>${p[0].axisValue}</b><br>${p.map((x) => `${x.marker} ${x.seriesName}: <b>${x.seriesName === "Orders" ? num(x.value) : money(x.value)}</b>`).join("<br>")}` },
+    legend: { show: !narrow(), top: 0, right: 0 }, grid: { left: 6, right: 6, top: narrow() ? 30 : 36, bottom: 50, containLabel: true },
+    xAxis: { type: "category", data: s.months.map(mlabel) },
+    yAxis: [{ type: "value", axisLabel: { formatter: kmoney } }, { type: "value", splitLine: { show: false } }],
+    dataZoom: [{ type: "inside" }, { type: "slider", height: 18, bottom: 4, borderColor: "transparent", backgroundColor: "rgba(255,255,255,.04)", fillerColor: "rgba(16,185,129,.18)",
+      handleStyle: { color: EM, borderColor: EM }, moveHandleStyle: { color: EM }, dataBackground: { lineStyle: { color: "rgba(16,185,129,.5)" }, areaStyle: { color: "rgba(16,185,129,.15)" } }, textStyle: { color: "#738d82" } }],
+    series: [
+      { name: "Orders", type: "bar", yAxisIndex: 1, data: s.orders, barWidth: "48%", itemStyle: { borderRadius: [6, 6, 0, 0], color: grad("rgba(245,185,66,.55)", "rgba(245,185,66,.06)") } },
+      { name: "Net sales", type: "line", data: s.sales, smooth: .35, symbol: "circle", symbolSize: 7, showSymbol: false,
+        lineStyle: { width: 3.5, color: grad(EM, "#6ee7b7", true), shadowColor: "rgba(16,185,129,.7)", shadowBlur: 16 }, itemStyle: { color: "#6ee7b7", borderColor: "#07110d", borderWidth: 2 },
+        areaStyle: { color: grad("rgba(16,185,129,.3)", "rgba(16,185,129,0)") },
+        markPoint: { symbol: "roundRect", symbolSize: [100, 26], symbolOffset: [0, -24], data: [{ coord: [peak, s.sales[peak]], value: "Peak " + kmoney(s.sales[peak]) }],
+          itemStyle: { color: GOLD }, label: { color: "#231400", fontWeight: 800, fontSize: 11 } } },
+    ],
+    animationDuration: 1200, animationEasing: "cubicOut",
+  }, true);
+
+  // daily calendar heatmap
+  const d0 = new Date(D.day0 + "T00:00:00Z"), iso = (i) => new Date(d0.getTime() + i * 864e5).toISOString().slice(0, 10);
+  const days = s.daily.map((v, i) => [iso(i), v]), top5 = [...days].sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const mx = Math.max(...s.daily), decTop = top5.every((d) => d[0].slice(5, 7) === "12");
+  const dowS = [0, 0, 0, 0, 0, 0, 0], dowN = [0, 0, 0, 0, 0, 0, 0];
+  days.forEach(([d, v]) => { const w = new Date(d + "T00:00:00Z").getUTCDay(); dowS[w] += v; dowN[w]++; });
+  const bestDow = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][dowS.map((x, i) => x / dowN[i]).reduce((b, x, i, a) => (x > a[b] ? i : b), 0)];
+  document.getElementById("calstats").innerHTML = [["flame", "#f5b942", kmoney(top5[0][1]), "best single day"], ["cal", "#10b981", kmoney(s.daily.reduce((a, b) => a + b, 0) / s.daily.length), "average day"], ["trend", "#2dd4bf", bestDow, "strongest weekday"]]
+    .map(([ic, c, v, t]) => `<div><i style="--c:${c}">${icon(ic)}</i><div><b>${v}</b><span>${t}</span></div></div>`).join("");
+  document.getElementById("calsub").innerHTML = `Daily net sales, Nov 2025 – Oct 2026. Brighter = bigger day. <b style="color:#f5b942">★</b> marks the 5 biggest days${decTop ? ", all in the December gifting rush" : ""}.`;
+  cal.setOption({
+    tooltip: { formatter: (p) => `<b>${new Date(p.value[0] + "T00:00:00Z").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}</b><br>Net sales: <b>${money(p.value[1])}</b>` },
+    visualMap: { show: false, min: 0, max: mx * .85, inRange: { color: ["#0e231c", "#065f46", "#10b981", "#6ee7b7", "#fde68a"] } },
+    calendar: { range: [iso(0), iso(s.daily.length - 1)], top: 24, left: 34, right: 6, bottom: 4, cellSize: ["auto", "auto"], orient: "horizontal",
+      itemStyle: { color: "#0b1814", borderColor: "#07110d", borderWidth: narrow() ? 1.5 : 3 }, splitLine: { show: false },
+      dayLabel: { color: "#738d82", fontSize: 10, nameMap: ["", "Mon", "", "Wed", "", "Fri", ""] }, monthLabel: { color: "#9fb8ad", fontSize: 11, nameMap: MON }, yearLabel: { show: false } },
+    series: [
+      { type: "heatmap", coordinateSystem: "calendar", data: days, itemStyle: { borderRadius: 3 } },
+      { type: "effectScatter", coordinateSystem: "calendar", data: top5, symbol: "path://M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7L12 17.3 5.8 20.9l1.6-7L2 9.2l7.1-.6z", symbolSize: narrow() ? 8 : 13,
+        itemStyle: { color: GOLD, shadowColor: GOLD, shadowBlur: 10 }, rippleEffect: { scale: 2.6, brushType: "stroke" }, zlevel: 1 },
+    ],
+  }, true);
+
+  const cats = [...s.cat].reverse();
+  cat.setOption({
+    tooltip: { trigger: "axis", axisPointer: { type: "none" }, formatter: (p) => `<b>${p[0].name}</b><br>Revenue: <b>${money(p[0].value)}</b><br>Gross margin: <b>${cats[p[0].dataIndex].margin}%</b>` },
+    grid: { left: 14, right: 116, top: 6, bottom: 4, containLabel: true },
+    xAxis: { type: "value", axisLabel: { show: false }, splitLine: { show: false } },
+    yAxis: { type: "category", data: cats.map((c) => c.name), axisLabel: { color: "#d1fae5", fontWeight: 500 } },
+    series: [{ type: "bar", barWidth: 16, showBackground: true, backgroundStyle: { color: "rgba(255,255,255,.04)", borderRadius: 8 },
+      data: cats.map((c) => { const col = (CAT[c.name] || ["", EM])[1]; return { value: c.rev, itemStyle: { color: grad(fade(col, .25), col, true), borderRadius: 8 } }; }),
+      label: { show: true, position: "right", formatter: (p) => `{v|${kmoney(p.value)}}  {m|${cats[p.dataIndex].margin}% margin}`, rich: { v: { color: "#fff", fontWeight: 700, fontSize: 11.5 }, m: { color: "#6ee7b7", fontSize: 10.5 } } } }],
+  }, true);
+
+  const SC = [EM, GOLD, TEAL, CORAL, "#38bdf8", "#a3e635", "#c084fc"];
+  const nm = { "Organic Search": "SEO", "Instagram (organic)": "Instagram" };
+  src.setOption({
+    tooltip: { formatter: (p) => `${p.marker} ${p.name}<br><b>${money(p.value)}</b> · ${p.percent}%` },
+    series: [{ type: "pie", radius: ["38%", "62%"], center: ["50%", "50%"], roseType: "radius", itemStyle: { borderRadius: 8, borderColor: "#0d1b16", borderWidth: 3 },
+      label: { formatter: (p) => `{n|${nm[p.name] || p.name}}\n{p|${Math.round(p.percent)}%}`, rich: { n: { color: "#9fb8ad", fontSize: 11 }, p: { color: "#fff", fontWeight: 700, fontSize: 13, padding: [2, 0, 0, 0] } } },
+      labelLine: { length: 8, length2: 8, lineStyle: { color: "rgba(167,243,208,.3)" } },
+      data: s.source.map((x, i) => ({ ...x, itemStyle: { color: grad(SC[i % 7], fade(SC[i % 7], .55)) } })), emphasis: { scale: true, scaleSize: 6 }, animationType: "scale", animationDuration: 1200 }],
+    graphic: [{ type: "text", left: "center", top: "middle", style: { text: kmoney(s.source.reduce((a, b) => a + b.value, 0)), fill: "#fff", font: "700 16px Plus Jakarta Sans, Inter, sans-serif" } }],
+  }, true);
+
+  coh.setOption({
+    tooltip: { trigger: "axis", formatter: (p) => `<b>${p[0].axisValue} first orders</b><br>New customers: <b>${num(p[0].value)}</b><br>Reordered ≤90 days: <b>${p[1].value}%</b>` },
+    grid: { left: 4, right: 4, top: 26, bottom: 4, containLabel: true },
+    xAxis: { type: "category", data: s.cohort.months.map(mlabel), axisLabel: { interval: 4 } },
+    yAxis: [{ type: "value" }, { type: "value", axisLabel: { formatter: "{value}%" }, splitLine: { show: false } }],
+    series: [
+      { type: "bar", data: s.cohort.n, barWidth: "56%", itemStyle: { borderRadius: [5, 5, 0, 0], color: grad("rgba(45,212,191,.7)", "rgba(45,212,191,.08)") } },
+      { type: "line", yAxisIndex: 1, data: s.cohort.rep, smooth: true, symbol: "circle", symbolSize: 6, lineStyle: { width: 3, color: GOLD, shadowColor: "rgba(245,185,66,.6)", shadowBlur: 12 }, itemStyle: { color: GOLD },
+        markLine: { silent: true, symbol: "none", data: [{ yAxis: k.repeat90 }], lineStyle: { color: "rgba(245,185,66,.55)", type: "dashed" }, label: { formatter: `avg ${k.repeat90}%`, color: GOLD, position: "insideEndTop" } } },
+    ],
+  }, true);
+
+  const mxp = s.top[0].rev;
+  document.getElementById("top").innerHTML = `<tr><th>Product</th><th class="hide-sm">Category</th><th class="num">Units</th><th class="num">Revenue</th><th class="hide-sm" style="width:24%"></th></tr>` +
+    s.top.map((p) => { const [ic, c] = CAT[p.cat] || ["bag", EM]; return `<tr><td><div class="who-cell"><span class="cell-ic" style="background:${c}"><span class="cat-ic">${icon(ic)}</span></span>${p.name}</div></td>
+      <td class="hide-sm"><span class="badge">${p.cat}</span></td><td class="num">${num(p.units)}</td><td class="num">${money(p.rev)}</td>
+      <td class="hide-sm"><div class="bar"><i style="width:0;background:linear-gradient(90deg,${fade(c, .4)},${c})" data-w="${p.rev / mxp * 100}"></i></div></td></tr>`; }).join("");
+  requestAnimationFrame(() => document.querySelectorAll("#top .bar i").forEach((b) => (b.style.width = b.dataset.w + "%")));
+
+  const gift = s.cat.find((c) => c.name === "Gift Sets") || s.cat[0], candle = s.cat.find((c) => c.name === "Candles") || { margin: 67 }, tot = s.cat.reduce((a, b) => a + b.rev, 0);
+  const where = sel === "All" ? "" : ` in ${sel}`;
+  insights(document.getElementById("ins"), [
+    ["up", "trend", `Sales ${yoy >= 100 ? "more than doubled" : yoy >= 0 ? "up " + yoy.toFixed(0) + "%" : "down " + (-yoy).toFixed(0) + "%"}${where}`, `Net sales reached ${kmoney(k.net)} over 12 months, with the December gifting rush doing the heavy lifting.`],
+    ["warn", "repeat", `Only ${k.repeat90}% of new buyers come back within 90 days`, `${num(k.newc)} new customers this year, but most buy once. A post-purchase email flow is the cheapest growth lever here.`],
+    ["act", "gift", `Gift sets: ${(gift.rev / tot * 100).toFixed(0)}% of revenue at ${gift.margin}% margin`, `The biggest category earns less than Candles (${candle.margin}% margin). Putting one own-brand candle in every set lifts profit without raising prices.`],
+  ]);
+}
+render();
+</script>
+</body>
+</html>

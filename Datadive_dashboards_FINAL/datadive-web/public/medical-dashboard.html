@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Multi-Clinic Performance Dashboard · Datadive demo</title>
+<meta name="description" content="Interactive clinic utilisation, revenue and patient-flow dashboard built by Datadive. Sample data.">
+<meta property="og:title" content="Multi-Clinic Performance Dashboard · Datadive">
+<meta name="theme-color" content="#f6f7fb">
+<link rel="icon" href="favicon.ico"><link rel="stylesheet" href="demos/demo.css">
+<script src="demos/vendor/echarts.min.js"></script>
+<style>
+  .ecg { height: 56px; margin: -6px 0 10px; pointer-events: none; }
+  .badge-cross { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; background: #e11d48; color: #fff; }
+  .badge-cross svg { width: 13px; height: 13px; color: #fff !important; fill: #fff; stroke: none; }
+  /* patient monitor */
+  .monitor { margin-top: 10px; border-radius: 16px; padding: 10px 12px; background: radial-gradient(120% 120% at 0% 0%, #0f2a2a, #04100f 70%); border: 6px solid #1e293b; box-shadow: inset 0 0 40px rgba(34, 211, 238, .08), 0 12px 30px -16px rgba(15, 23, 42, .6); }
+  .mon-top { display: flex; justify-content: space-between; color: #5eead4; font: 600 10.5px var(--mono); letter-spacing: .1em; padding: 2px 4px 8px; border-bottom: 1px solid rgba(94, 234, 212, .15); }
+  .mon-top i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #22c55e; margin-right: 6px; animation: blink 1s infinite; }
+  @keyframes blink { 50% { opacity: .2; } }
+  .vrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "l n" "c c"; align-items: end; gap: 2px 8px; padding: 10px 4px 6px; border-bottom: 1px solid rgba(94, 234, 212, .08); cursor: pointer; transition: opacity .3s; }
+  .vrow:last-child { border: 0; } .vrow.dim { opacity: .3; } .vrow:hover { background: rgba(94, 234, 212, .05); }
+  .vl b { display: block; color: #e2f5f3; font: 600 12.5px Inter, sans-serif; } .vl span { color: #5b8f8a; font: 600 9.5px var(--mono); letter-spacing: .1em; }
+  .vl { grid-area: l; } .vn { grid-area: n; } .vrow canvas { grid-area: c; width: 100%; height: 38px; display: block; }
+  .vn { text-align: right; font: 700 26px/1 var(--mono); letter-spacing: -.04em; text-shadow: 0 0 14px currentColor; }
+  .vn small { font-size: 12px; margin-left: 1px; } .vn em { display: inline-block; margin-left: 8px; vertical-align: middle; font: 500 10px var(--mono); color: #7fa8a3; font-style: normal; letter-spacing: 0; text-shadow: none; margin-top: 4px; }
+  .mon-legend { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 10px; font-size: 11.5px; color: var(--muted); }
+  .mon-legend span::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--c); margin-right: 6px; }
+  .pill-legend { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 14px; font-size: 12px; margin-top: 6px; }
+  .pill-legend div { display: flex; align-items: center; gap: 8px; color: var(--muted); min-width: 0; }
+  .pill-legend i { width: 18px; height: 8px; border-radius: 6px; flex: none; background: linear-gradient(90deg, var(--c) 50%, #e2e8f0 50%); }
+  .pill-legend span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .pill-legend b { margin-left: auto; font-family: var(--mono); font-size: 11.5px; color: var(--text); }
+  .av { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 12.5px; color: #fff; margin-right: 10px; flex: none; position: relative; }
+  .av::after { content: ""; position: absolute; right: -1px; bottom: -1px; width: 10px; height: 10px; border-radius: 50%; border: 2px solid #fff; background: var(--s); }
+  @media (max-width: 640px) { .pill-legend { grid-template-columns: minmax(0, 1fr); } }
+  .good-t { color: #16a34a; } .warn-t { color: #d97706; } .bad-t { color: #e11d48; }
+</style>
+</head>
+<body>
+<div class="app">
+<main>
+  <div class="top">
+    <button class="menu-btn" aria-label="Menu" data-i="menu"></button>
+    <span class="pill"><span class="dot"></span>Interactive demo · sample data for a fictional clinic group</span>
+    <div class="who"><span class="av" style="margin:0;width:30px;height:30px;background:linear-gradient(135deg,#e11d48,#f43f5e)" data-i="cross"></span>Harbourside Health</div>
+  </div>
+
+  <section class="hero">
+    <div>
+      <span class="pill"><span class="badge-cross" data-i="cross"></span> Healthcare · Physio &amp; allied-health clinics</span>
+      <h1>Clinic Performance &amp; Patient Flow</h1>
+      <p>How full the diaries are, which treatments earn the most, and what <b>cancellations</b> and <b>no-shows</b> cost, across <b>4 clinics</b> and <b>14 practitioners</b>. Pick a clinic, or tap one on the monitor, to filter everything.</p>
+    </div>
+    <div class="filters"><span class="lbl" data-i="filter"> Clinic</span><div class="chips" id="chips"></div></div>
+  </section>
+
+  <div class="ecg" id="ecg"></div>
+  <div class="kpis" id="kpis"></div>
+
+  <div class="grid g-2-1">
+    <div class="card rv">
+      <h3><span class="hi" data-i="activity"></span>Revenue &amp; diary utilisation</h3>
+      <p class="sub">Monthly revenue (bars) and the share of available appointment slots that were booked (red line). Dashed line = <b>80% target</b>.</p>
+      <div class="chart tall" id="trend"></div>
+    </div>
+    <div class="card rv">
+      <h3><span class="hi" data-i="monitor"></span>Clinic vital signs</h3>
+      <p class="sub">Each clinic's diary utilisation as a live monitor. <b>Tap</b> a clinic to filter.</p>
+      <div class="monitor"><div class="mon-top"><span><i></i>LIVE · 12-MONTH AVG</span><span>UTIL %</span></div><div id="vitals"></div></div>
+      <div class="mon-legend"><span style="--c:#22c55e">80%+ on target</span><span style="--c:#22d3ee">70–80%</span><span style="--c:#f59e0b">60–70%</span><span style="--c:#f43f5e">under 60%</span></div>
+    </div>
+  </div>
+
+  <div class="grid g-1-1">
+    <div class="card rv">
+      <h3><span class="hi" data-i="pill"></span>Revenue by treatment</h3>
+      <p class="sub">Each capsule is a service; taller = more revenue. <b>Hover</b> for figures, <b>drag</b> to turn.</p>
+      <div class="three-wrap" id="pills"></div>
+      <div class="pill-legend" id="plegend"></div>
+    </div>
+    <div class="card rv">
+      <h3><span class="hi" data-i="cal"></span>Utilisation chart: clinic × month</h3>
+      <p class="sub">Every clinic, every month. <b style="color:#e11d48">Red</b> = empty diary time, <b style="color:#0d9488">teal</b> = full.</p>
+      <div class="chart" id="heat" style="height:340px"></div>
+    </div>
+  </div>
+
+  <div class="grid g-3-2">
+    <div class="card rv">
+      <h3><span class="hi" data-i="stetho"></span>Practitioner roster</h3>
+      <p class="sub">Sorted by diary utilisation. <b>Missed</b> = cancelled + no-show share of bookings.</p>
+      <div class="t-wrap scroll"><table class="t" id="prac"></table></div>
+    </div>
+    <div class="card rv">
+      <h3><span class="hi" data-i="clipboard"></span>Missed appointments by clinic</h3>
+      <p class="sub">Share of bookings cancelled or not attended. Dashed line = group average. <b>Click</b> a bar to filter.</p>
+      <div class="chart" id="out" style="height:330px"></div>
+    </div>
+  </div>
+
+  <div class="card rv" style="margin-bottom:16px">
+    <h3><span class="hi" data-i="bulb"></span>What the data says</h3>
+    <div class="insights row3" id="ins"></div>
+  </div>
+
+  <div class="foot rv">
+    <div><h4>Know which clinic needs attention before month-end.</h4><p>We connect Cliniko, Jane, Nookal or your booking system and build this around your KPIs.</p></div>
+    <a class="btn" href="https://datadive-analytics.netlify.app/#contact">Get a free first look</a>
+  </div>
+  <p class="note">Demo built by Datadive with generated sample data for a fictional clinic group. No real patient data is shown.</p>
+</main>
+</div>
+
+<script type="module">
+import { shell, chips, setChip, kpis, chart, money, kmoney, num, pct, mlabel, grad, fade, insights, narrow } from "./demos/demo.js";
+import { ecgStrip, vitals, utilColor, pills } from "./demos/medviz.js";
+shell("medical", "med");
+ecgStrip(document.getElementById("ecg"));
+const D = await (await fetch("demos/data/clinic.json")).json();
+const RED = "#e11d48", TEAL = "#0d9488", AMBER = "#f59e0b";
+const CC = { Harbourside: "#0d9488", Northgate: "#2563eb", Riverbend: "#7c3aed", Hillview: "#e11d48" };
+let sel = "All";
+const chipEl = document.getElementById("chips");
+chips(chipEl, Object.keys(D.slices), pick);
+function pick(v) { sel = v === sel && v !== "All" ? "All" : v; setChip(chipEl, sel); V.focus(sel); render(); }
+
+const V = vitals(document.getElementById("vitals"), D.byclinic.map((c) => ({ ...c, cxl: (D.slices[c.name].kpi.cancel + D.slices[c.name].kpi.noshow).toFixed(1) })), pick);
+const svcOrder = D.slices.All.services;
+const PC = ["#e11d48", "#0d9488", "#2563eb", "#f59e0b", "#7c3aed", "#db2777", "#16a34a"];
+const P = pills(document.getElementById("pills"), svcOrder);
+const trend = chart("trend"), heat = chart("heat"), out = chart("out");
+out.on("click", (p) => pick(p.name));
+heat.on("click", (p) => pick(D.clinics[p.value[1]]));
+
+function render() {
+  const s = D.slices[sel], k = s.kpi;
+  kpis(document.getElementById("kpis"), [
+    { cls: "m-red", icon: "heart", top: "Last 12 months", label: "Revenue", value: k.rev, fmt: kmoney, spark: s.rev, sparkColor: RED, sparkFill: "rgba(225,29,72,.25)", delta: `${money(k.arpv)} per visit` },
+    { cls: "m-blue", icon: "calcheck", top: "Appointments", label: "Booked", value: k.booked, fmt: num, delta: `${num(k.attended)} attended` },
+    { cls: "m-teal", icon: "activity", top: "Diary", label: "Utilisation", value: k.util, fmt: (v) => pct(v), spark: s.util, sparkColor: TEAL, sparkFill: "rgba(13,148,136,.25)", delta: `${(k.util - 80).toFixed(1)} pts vs target`, deltaUp: k.util >= 80 },
+    { cls: "m-red", icon: "calx", top: "Share of bookings", label: "Cancelled", value: k.cancel, fmt: (v) => pct(v) },
+    { cls: "m-amber", icon: "userx", top: "Share of bookings", label: "No-shows", value: k.noshow, fmt: (v) => pct(v), delta: `${kmoney(k.lost)} fees missed` },
+    { cls: "m-green", icon: "userplus", top: "First visits", label: "New patients", value: k.newp, fmt: num, delta: `${pct(k.newp / k.attended * 100, 0)} of visits` },
+  ]);
+
+  const lo = Math.max(0, Math.floor(Math.min(...s.util) / 10) * 10 - 10);
+  trend.setOption({
+    tooltip: { trigger: "axis", formatter: (p) => `<b>${p[0].axisValue}</b><br>${p[0].marker} Revenue: <b>${money(p[0].value)}</b><br>${p[1].marker} Utilisation: <b>${p[1].value}%</b>` },
+    legend: { top: 0, right: 0 }, grid: { left: 6, right: 6, top: 36, bottom: 4, containLabel: true },
+    xAxis: { type: "category", data: s.months.map(mlabel), axisLabel: { interval: narrow() ? 2 : 0 } },
+    yAxis: [{ type: "value", axisLabel: { formatter: kmoney } }, { type: "value", min: lo, max: 100, axisLabel: { formatter: "{value}%" }, splitLine: { show: false } }],
+    series: [
+      { name: "Revenue", type: "bar", data: s.rev, barWidth: "52%", itemStyle: { borderRadius: [8, 8, 2, 2], color: grad("rgba(13,148,136,.55)", "rgba(13,148,136,.08)") }, emphasis: { itemStyle: { color: grad(TEAL, "rgba(13,148,136,.2)") } } },
+      { name: "Utilisation", type: "line", yAxisIndex: 1, data: s.util, smooth: .25, symbol: "circle", symbolSize: 8,
+        lineStyle: { width: 3, color: RED, shadowColor: "rgba(225,29,72,.35)", shadowBlur: 10, shadowOffsetY: 4 }, itemStyle: { color: "#fff", borderColor: RED, borderWidth: 2.5 },
+        areaStyle: { color: grad("rgba(225,29,72,.12)", "rgba(225,29,72,0)") },
+        markLine: { silent: true, symbol: "none", data: [{ yAxis: 80 }], lineStyle: { color: AMBER, type: "dashed", width: 1.5 }, label: { formatter: "Target 80%", color: "#b45309", position: "insideStartTop", fontWeight: 600 } },
+        markArea: { silent: true, itemStyle: { color: "rgba(225,29,72,.06)" }, data: [[{ xAxis: mlabel(s.months[1]) }, { xAxis: mlabel(s.months[2]) }]], label: { show: true, color: RED, formatter: "Holiday dip", fontSize: 11, position: "insideTop" } } },
+    ],
+    animationDuration: 1200,
+  }, true);
+
+  P.update(s.services);
+  document.getElementById("plegend").innerHTML = svcOrder.map((x, i) => { const v = s.services.find((y) => y.name === x.name); return `<div style="--c:${PC[i % 7]}"><i></i><span>${x.name}</span><b>${kmoney(v ? v.rev : 0)}</b></div>`; }).join("");
+
+  heat.setOption({
+    tooltip: { formatter: (p) => `<b>${D.clinics[p.value[1]]}</b> · ${mlabel(D.slices.All.months[p.value[0]])}<br>Utilisation: <b style="color:${utilColor(p.value[2])}">${p.value[2]}%</b>` },
+    grid: { left: 4, right: 4, top: 6, bottom: 48, containLabel: true },
+    xAxis: { type: "category", data: D.slices.All.months.map((m) => mlabel(m).split(" ")[0]), splitArea: { show: false }, axisLabel: { interval: 0, fontSize: 10.5 } },
+    yAxis: { type: "category", data: D.clinics, axisLabel: { color: "#0f172a", fontWeight: 600 } },
+    visualMap: { min: 45, max: 95, calculable: false, orient: "horizontal", left: "center", bottom: 0, itemWidth: 12, itemHeight: 180, text: ["Full", "Empty"], textStyle: { color: "#5b6b82" },
+      inRange: { color: ["#e11d48", "#fb7185", "#fde68a", "#5eead4", "#0d9488"] } },
+    series: [{ type: "heatmap", data: D.grid.map((g) => ({ value: g, itemStyle: { opacity: sel === "All" || D.clinics[g[1]] === sel ? 1 : .18 } })),
+      label: { show: !narrow(), formatter: (p) => Math.round(p.value[2]), fontSize: 10.5, fontWeight: 600, color: "#0f172a" },
+      itemStyle: { borderColor: "#fff", borderWidth: 3, borderRadius: 6 }, emphasis: { itemStyle: { shadowBlur: 10, shadowColor: "rgba(15,23,42,.3)" } } }],
+  }, true);
+
+  const dcol = { Physio: "#0d9488", Pilates: "#7c3aed", Massage: "#db2777", "Exercise physiology": "#2563eb" };
+  document.getElementById("prac").innerHTML = `<tr><th>Practitioner</th><th style="width:34%">Utilisation</th><th class="num hide-sm">Revenue</th><th class="num">Missed</th></tr>` +
+    s.prac.map((p) => { const nm = p.name.split(" (")[0], disc = (p.name.split(" (")[1] || "").replace(")", ""); const u = p.util;
+      return `<tr><td><div class="who-cell"><span class="av" style="background:${dcol[disc] || "#64748b"};--s:${utilColor(u)}">${nm[0]}</span><div>${nm}<small>${disc} · ${p.clinic}</small></div></div></td>
+      <td><div style="display:flex;align-items:center;gap:8px"><div class="bar" style="flex:1"><i style="width:0;background:${u >= 80 ? "linear-gradient(90deg,#5eead4,#0d9488)" : u >= 65 ? "linear-gradient(90deg,#fde68a,#f59e0b)" : "linear-gradient(90deg,#fb7185,#e11d48)"}" data-w="${u}"></i></div><span class="num" style="min-width:44px">${u}%</span></div></td>
+      <td class="num hide-sm">${kmoney(p.rev)}</td><td class="num ${p.cxl > 11 ? "bad-t" : ""}">${p.cxl}%</td></tr>`; }).join("");
+  requestAnimationFrame(() => document.querySelectorAll("#prac .bar i").forEach((b) => (b.style.width = Math.min(100, b.dataset.w) + "%")));
+
+  const O = D.outcomes, tot = (o) => o.att + o.cxl + o.ns, op = (o) => (sel === "All" || sel === o.name ? 1 : .25);
+  const grp = (D.outcomes.reduce((a, o) => a + o.cxl + o.ns, 0) / D.outcomes.reduce((a, o) => a + tot(o), 0) * 100);
+  out.setOption({
+    tooltip: { trigger: "axis", axisPointer: { type: "shadow", shadowStyle: { color: "rgba(15,23,42,.04)" } }, formatter: (p) => { const o = O[p[0].dataIndex]; return `<b>${o.name}</b><br>${p.map((x) => `${x.marker} ${x.seriesName}: <b>${x.value.toFixed(1)}%</b>`).join("<br>")}<br>Attended: <b>${(o.att / tot(o) * 100).toFixed(1)}%</b> of ${num(tot(o))} bookings`; } },
+    legend: { bottom: 0 }, grid: { left: 4, right: 46, top: 22, bottom: 36, containLabel: true },
+    xAxis: { type: "value", axisLabel: { formatter: "{value}%" } },
+    yAxis: { type: "category", data: O.map((o) => o.name), inverse: true, axisLabel: { color: "#0f172a", fontWeight: 600 } },
+    series: [
+      { name: "Cancelled", type: "bar", stack: "o", barWidth: 24, data: O.map((o) => ({ value: o.cxl / tot(o) * 100, itemStyle: { opacity: op(o), borderRadius: [6, 0, 0, 6] } })), itemStyle: { color: grad("#fb7185", RED, true) },
+        markLine: { silent: true, symbol: "none", data: [{ xAxis: grp }], lineStyle: { color: "#64748b", type: "dashed" }, label: { formatter: `group avg ${grp.toFixed(1)}%`, color: "#64748b", fontSize: 10.5, position: "end" } } },
+      { name: "No-show", type: "bar", stack: "o", data: O.map((o) => ({ value: o.ns / tot(o) * 100, itemStyle: { opacity: op(o), borderRadius: [0, 6, 6, 0] } })), itemStyle: { color: grad("#fde68a", AMBER, true) },
+        label: { show: true, position: "right", color: "#0f172a", fontWeight: 700, formatter: (p) => { const o = O[p.dataIndex]; return ((o.cxl + o.ns) / tot(o) * 100).toFixed(1) + "%"; } } },
+    ],
+  }, true);
+
+  const hv = D.slices.Hillview.kpi, hb = D.slices.Harbourside.kpi, all = D.slices.All.kpi;
+  insights(document.getElementById("ins"), [
+    ["bad", "gauge", `Hillview's diary is only ${hv.util}% full`, `Harbourside runs at ${hb.util}%. Moving one Harbourside overflow day a week to Hillview fills empty slots without hiring.`],
+    ["warn", "calx", `${kmoney(all.lost)} of booked fees not collected`, `From cancellations and no-shows. Hillview cancels ${hv.cancel}% of bookings vs ${all.cancel}% group-wide. SMS reminders and a 24-hour policy are the usual first fix.`],
+    ["act", "cal", "The December–January dip is predictable", `Utilisation falls to about 59% over the holidays. A January return-to-exercise campaign started mid-December smooths it out.`],
+  ]);
+}
+render();
+</script>
+</body>
+</html>

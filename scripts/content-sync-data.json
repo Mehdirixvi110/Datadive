@@ -7,8 +7,8 @@
     "subheadline": "Power BI dashboards, data pipelines and predictive models for global organisations and growing businesses — built fast, explained clearly, and used every day.",
     "primaryCtaLabel": "Book a free data audit",
     "primaryCtaHref": "#contact",
-    "secondaryCtaLabel": "See real dashboards",
-    "secondaryCtaHref": "#work",
+    "secondaryCtaLabel": "View live dashboards",
+    "secondaryCtaHref": "/dashboards",
     "image": null
   },
   "about": {
@@ -35,7 +35,7 @@
     "primaryCtaLabel": "Book my free audit",
     "primaryCtaHref": "#contact",
     "secondaryCtaLabel": "See case studies",
-    "secondaryCtaHref": "#work"
+    "secondaryCtaHref": "/dashboards"
   },
   "settings": {
     "id": "seed-settings",

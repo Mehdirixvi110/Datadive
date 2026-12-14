@@ -10,15 +10,36 @@ import type { NextConfig } from "next";
  * `next/image` never hits the SVG-optimizer 400.
  */
 const DEMO_DASHBOARDS = ["shopify", "medical", "saas"];
+const LIVE_DASHBOARDS = [
+  "ai-analytics",
+  "finance",
+  "sales",
+  "marketing",
+  "hospital",
+  "ecommerce",
+  "social-media",
+  "logistics",
+  "locations",
+  "ngo",
+  "watch-configurator",
+  "agency",
+];
 
 const nextConfig: NextConfig = {
   // Interactive demo dashboards are static HTML pages in /public (see public/demos).
   // Clean URLs: /medical-dashboard (also /medicaldashboard) -> /medical-dashboard.html
+  // 3D showcase dashboards: /dashboards/finance -> /demos/live/finance.html
   async rewrites() {
-    return DEMO_DASHBOARDS.flatMap((name) => [
-      { source: `/${name}-dashboard`, destination: `/${name}-dashboard.html` },
-      { source: `/${name}dashboard`, destination: `/${name}-dashboard.html` },
-    ]);
+    return [
+      ...DEMO_DASHBOARDS.flatMap((name) => [
+        { source: `/${name}-dashboard`, destination: `/${name}-dashboard.html` },
+        { source: `/${name}dashboard`, destination: `/${name}-dashboard.html` },
+      ]),
+      ...LIVE_DASHBOARDS.map((slug) => ({
+        source: `/dashboards/${slug}`,
+        destination: `/demos/live/${slug}.html`,
+      })),
+    ];
   },
   images: {
     dangerouslyAllowSVG: false,

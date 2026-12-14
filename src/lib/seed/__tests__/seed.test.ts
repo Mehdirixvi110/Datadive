@@ -59,7 +59,7 @@ describe("seed completeness (design §8 / source-notes)", () => {
     expect(SEED_STATS).toHaveLength(5);
     expect(SEED_PROJECTS).toHaveLength(9);
     expect(SEED_TEAM).toHaveLength(3);
-    expect(SEED_NAV_LINKS).toHaveLength(8);
+    expect(SEED_NAV_LINKS).toHaveLength(9);
     expect(SEED_BLOG_POSTS.length).toBeGreaterThanOrEqual(2);
     expect(SEED_REVIEWS.length).toBeGreaterThanOrEqual(0);
   });

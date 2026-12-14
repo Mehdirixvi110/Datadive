@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Control tower — Datadive</title>
+<meta name="claude:search" content="A logistics control tower dashboard with a 3D dot-matrix globe: live shipments move along real sea, air and road lanes, coloured by on-time status. A disruption simulator closes Suez, strikes a port or sends a typhoon, then reroutes cargo and recalculates delays and freight cost. Similar to supply chain visibility platforms and freight tracking dashboards.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: operations desk, calm and exact, the finding first
+   IDEA: a control-room wall: one globe, every box on the water, and what to do next
+   PICTURE: night-blue dot-matrix globe with glowing lanes, moving shipments and pulsing disruptions
+   COLOUR+TYPE: cobalt strip, white and ink, pale #eef2ff zones; teal on time, orange at risk, red late; Space Grotesk + Inter
+   LAYOUT: strip, finding + KPIs, globe + scenario/feed column, lanes table, connect, pilot */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0d12,#e9ecf5);--mut:light-dark(#4a5170,#9aa3c4);--soft:light-dark(#eef2ff,#11162b);--line:light-dark(#d5dcf3,#232b4b);--co:#1240e0;--co2:light-dark(#1240e0,#7d97ff);--ok:light-dark(#0a8a7f,#2ed3c6);--risk:light-dark(#c25e00,#ff9f43);--late:light-dark(#d1243a,#ff4d5e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;letter-spacing:-.01em}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}:focus-visible{outline:3px solid #7d97ff;outline-offset:2px}
+.scroll{overflow-x:auto}html{scroll-padding-top:72px}.num{font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--co);color:#fff;padding:12px max(5vw,16px)}.top .wrap{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.logo{font:600 19px "Space Grotesk",sans-serif;display:flex;align-items:center;gap:9px}.logo i{width:20px;height:20px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,#9fe9e2 40%,#2ed3c6 70%,transparent 72%)}
+.top span{opacity:.85;font-size:14px}.top a{margin-left:auto;color:#fff;font-weight:600;font-size:14px;border:1px solid #ffffff80;border-radius:8px;padding:8px 14px;text-decoration:none}
+</style>
+<header class="top"><div class="wrap"><div class="logo"><i></i>Datadive</div><span>Control tower · live demo</span><a href="#pilot">Get this on your data</a></div></header>
+
+<style>
+.head{padding-bottom:18px}.head h1{font-size:clamp(28px,3.6vw,44px);line-height:1.06;margin:0 0 8px;max-width:30ch;text-wrap:balance}
+.head .sub{color:var(--mut);font-size:14px;margin:0 0 18px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}@media(max-width:760px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpis div{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--bg)}
+.kpis small{display:block;font-size:13px;color:var(--mut)}.kpis b{font:600 clamp(24px,3vw,32px)/1.15 "Space Grotesk",sans-serif;white-space:nowrap}
+.kpis em{display:block;font-style:normal;font-size:13px;min-height:20px;white-space:nowrap}.bad{color:var(--late)}.good{color:var(--ok)}
+</style>
+<section class="band head"><div class="wrap">
+ <h1 id="finding">Loading the network…</h1>
+ <p class="sub" id="sub">Sample data for a fictional importer · time-lapse: 1 second = 3 hours</p>
+ <div class="kpis" id="kpis"></div>
+</div></section>
+
+<style>
+.main{padding:0 max(5vw,16px)}.main .wrap{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:14px}
+@media(max-width:980px){.main .wrap{grid-template-columns:minmax(0,1fr)}}
+.globe{position:relative;background:radial-gradient(circle at 50% 50%,#101a44 0,#070a14 70%);border-radius:16px;height:clamp(440px,70vh,680px);overflow:hidden;touch-action:pan-y;cursor:grab}
+@media(max-width:600px){.globe{height:420px}}
+.globe canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#labels{position:absolute;inset:0;pointer-events:none}
+.pl{position:absolute;left:0;top:0;font:500 11px Inter,sans-serif;color:#c9d3ff;white-space:nowrap;text-shadow:0 1px 3px #000}
+.pl.hot{color:#fff;background:#d1243acc;border-radius:5px;padding:2px 7px;font-weight:600}
+.gtop{position:absolute;left:14px;top:12px;right:14px;display:flex;justify-content:space-between;gap:10px;pointer-events:none;color:#9aa6d6;font-size:12px;flex-wrap:wrap}
+.gtop b{color:#fff;font-weight:600}
+.leg{position:absolute;left:14px;bottom:12px;display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:#b4bfea;pointer-events:none}.leg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+.gbtn{position:absolute;right:12px;bottom:10px;display:flex;gap:6px}.gbtn button{background:#ffffff14;color:#dfe5ff;border:1px solid #ffffff26;border-radius:8px;min-width:40px;min-height:40px;font-size:15px}
+.modes{position:absolute;left:50%;top:44px;transform:translateX(-50%);display:flex;gap:4px;background:#00000066;border:1px solid #ffffff1c;border-radius:999px;padding:4px}
+.modes button{background:none;border:0;color:#cfd6f5;border-radius:999px;padding:0 12px;min-height:34px;font-size:13px}.modes button[aria-pressed=true]{background:#fff;color:#0b0d12}
+</style>
+<section class="main" aria-label="Network map and scenarios"><div class="wrap">
+<div class="globe" id="globe" tabindex="0" aria-label="3D globe of shipping lanes. Drag or use arrow keys to rotate.">
+ <canvas id="cv"></canvas><div id="labels"></div>
+ <div class="gtop"><span>Sim time <b id="simt">--</b></span><span>Drag to rotate</span></div>
+ <div class="modes" id="modes" role="group" aria-label="Transport mode"></div>
+ <div class="leg"><span><i style="background:#2ed3c6"></i>On time</span><span><i style="background:#ff9f43"></i>At risk</span><span><i style="background:#ff4d5e"></i>Delayed</span></div>
+ <div class="gbtn"><button type="button" id="zo" aria-label="Zoom out">−</button><button type="button" id="zi" aria-label="Zoom in">+</button></div>
+</div>
+
+<style>
+.side{display:flex;flex-direction:column;gap:14px}
+.card{background:var(--soft);border-radius:16px;padding:16px}
+.card h2{font-size:19px;margin:0 0 4px}.card p.m{margin:0 0 12px;color:var(--mut);font-size:14px}
+.scn{display:grid;gap:8px}
+.scn button{display:flex;align-items:center;gap:10px;text-align:left;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 12px;min-height:52px}
+.scn button b{display:block;font-weight:600;font-size:15px}.scn button span{display:block;font-size:13px;color:var(--mut)}
+.scn button[aria-pressed=true]{border-color:var(--late);box-shadow:inset 0 0 0 1px var(--late)}
+.scn i{flex:none;width:10px;height:10px;border-radius:50%;background:var(--late)}
+.impact{margin-top:12px;font-size:14px;border-top:1px solid var(--line);padding-top:12px}.impact ul{margin:6px 0 0;padding-left:18px}.impact li{margin:3px 0}
+.clr{margin-top:10px;border:0;background:none;color:var(--co2);font-weight:600;padding:6px 0;min-height:36px}
+.feed{list-style:none;margin:0;padding:0;max-height:330px;overflow:auto}
+.feed li{display:grid;grid-template-columns:52px minmax(0,1fr);gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:13px;animation:in .5s ease}
+.feed time{color:var(--mut)}.feed .k{width:7px;height:7px;border-radius:50%;display:inline-block;margin-right:6px;vertical-align:1px}
+@keyframes in{from{opacity:0;transform:translateY(-4px)}}
+</style>
+<div class="side">
+ <div class="card"><h2>What if…</h2><p class="m">Run a disruption and watch the network re-plan.</p>
+  <div class="scn" id="scn"></div><div id="impact"></div></div>
+ <div class="card"><h2>Live feed</h2><ul class="feed" id="feed" aria-live="polite"></ul></div>
+</div>
+</div></section>
+
+<style>
+.lanes h2{font-size:clamp(24px,2.6vw,32px);margin:0 0 6px}.lanes p.m{color:var(--mut);margin:0 0 16px;font-size:15px}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:10px 10px;border-bottom:1px solid var(--line);text-align:left}
+th{font-size:12px;color:var(--mut);font-weight:600}td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+tbody tr{cursor:pointer}tbody tr:hover,tbody tr.sel{background:var(--soft)}
+.bar{display:flex;height:8px;border-radius:4px;overflow:hidden;width:120px;background:var(--line)}.bar i{display:block;height:100%}
+.pill{font-size:12px;font-weight:600;border-radius:999px;padding:2px 8px;white-space:nowrap}
+.p-ok{color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)}.p-risk{color:var(--risk);background:color-mix(in srgb,var(--risk) 14%,transparent)}.p-late{color:var(--late);background:color-mix(in srgb,var(--late) 14%,transparent)}
+.detail{margin-top:18px;border:1px solid var(--line);border-radius:14px;padding:16px}.detail h3{margin:0 0 4px;font-size:20px}
+.detail .row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.detail button{border:1px solid var(--line);background:none;border-radius:8px;min-height:36px;padding:0 12px;font-size:13px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}.stack td.n{text-align:start}}
+</style>
+<section class="band lanes"><div class="wrap">
+ <h2>Lanes, ranked by what needs attention</h2><p class="m">Click a lane to fly the globe to it and see every shipment on it.</p>
+ <table class="stack"><thead><tr><th>Lane</th><th>Mode</th><th class="n">Shipments</th><th class="n">On time</th><th class="n">Transit</th><th class="n">Avg delay</th><th class="n">Cost / shipment</th><th>Status mix</th></tr></thead><tbody id="tb"></tbody></table>
+ <div id="detail"></div>
+</div></section>
+
+<style>
+.conn .wrap{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,3vw,32px)}@media(max-width:760px){.conn .wrap{grid-template-columns:minmax(0,1fr)}}
+.conn div div{border-top:3px solid var(--co2);padding-top:12px}.conn h3{margin:0 0 6px;font-size:19px}.conn p{margin:0;color:var(--mut)}
+details.csv{max-width:1240px;margin:0 auto;border:1px solid var(--line);border-radius:12px;padding:14px 18px}details.csv summary{cursor:pointer;font-weight:600;min-height:28px}
+details.csv textarea{width:100%;min-height:120px;margin-top:10px;border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--bg);font:13px ui-monospace,monospace}
+.btn{background:var(--co);color:#fff;border:0;border-radius:8px;padding:10px 16px;font-weight:600;min-height:44px}.btn2{background:none;color:var(--ink);border:1px solid var(--line)}
+.pilot{background:var(--co);color:#fff}.pilot .wrap{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px;align-items:center}@media(max-width:760px){.pilot .wrap{grid-template-columns:minmax(0,1fr)}}
+.pilot h2{font-size:clamp(28px,3.4vw,42px);line-height:1.08;margin:0 0 10px}.pilot p{margin:0;opacity:.9;max-width:56ch}.pilot ul{margin:0;padding:0;list-style:none;display:grid;gap:8px}.pilot li{background:#ffffff14;border-radius:10px;padding:12px 14px}.pilot a{color:#fff;font-weight:600}
+footer{padding:20px max(5vw,16px);font-size:13px;color:var(--mut)}
+</style>
+<section class="band conn" style="padding-top:0"><div class="wrap">
+ <div><h3>Your tracking data</h3><p>Carrier tracking feeds, your TMS or ERP, or a weekly spreadsheet export. We map every shipment to a lane.</p></div>
+ <div><h3>Your rules</h3><p>What counts as “at risk” for you, the lanes that matter most, and the costs you want to see.</p></div>
+ <div><h3>One screen for the team</h3><p>A control tower that refreshes on its own, with alerts when a lane starts slipping.</p></div>
+</div></section>
+<section class="band" style="padding-top:0"><details class="csv"><summary>Try it with your own shipments</summary>
+<p style="color:var(--mut);margin:8px 0 0">Columns: id, origin, destination, mode (Sea, Air or Road), progress (0 to 1), delay_hours, cost. Origin and destination use these codes: <span id="codes"></span>. Routes are drawn as direct great-circle lines.</p>
+<textarea id="paste" aria-label="Paste shipments CSV" placeholder="id,origin,destination,mode,progress,delay_hours,cost&#10;PO-1001,KHI,JEA,Sea,0.4,2,1800"></textarea>
+<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px"><button class="btn" id="load" type="button">Load my shipments</button><button class="btn btn2" id="restore" type="button">Restore sample network</button></div>
+<p id="csvMsg" style="color:var(--mut);font-size:14px"></p></details></section>
+<section class="band pilot" id="pilot"><div class="wrap">
+ <div><h2>Want this for your shipments?</h2><p>Datadive builds dashboards on top of the data you already have. Start small and only pay if it's useful.</p></div>
+ <ul><li><b>$149 pilot:</b> one dashboard page on one data source, delivered in 5 days. Pay only if you're happy.</li><li>Email: <a href="mailto:datadive010@gmail.com">datadive010@gmail.com</a></li></ul>
+</div></section>
+<footer>Datadive · Interactive demo with fictional shipments, costs and delays · Coastlines from Natural Earth · Built with Three.js</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const money=v=>v>=1e6?'$'+(v/1e6).toFixed(2)+'M':v>=1e3?'$'+(v/1e3).toFixed(v>=1e5?0:1)+'K':'$'+Math.round(v);
+const D2R=Math.PI/180,EARTH=6371;
+const MASK=atob('AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAfwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/P8/AGD//z8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD8//+F/////3/5AAAAAAAAAAAgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPAH8H/+//////8HAAAAAAAAADSAAQAAAB8AAAAAAAAAAAAAAAAAAAAAAAAAAPD//wf4//////8BAACAdT8AAAAAAAAAAP4AAAAAAAAAAAAAAAAAAAAAAAB4+Jzn//D//////38AAACAewMAAAAAAAAAAAAfAAAAAAAAAAAAAAAAAAAAAIA4BHAyO0D8/////38AAAAAPAoAAAAAAAAAAAA4AAAAAAAAAAAAAAAAAAAAAFhAmPPVH4D//////z8AAAAAAAAAAAAA4AEAAAD8HwAAAAAAAAAAAAAAAAAAAAD/Az/fDwAA/P////8BAAAAAAAAAADABwAAwP//PwAA4FsAAAAAAAAAAAAAAAQMAAQQAAAA8P////8BAAAAAAAAAABwAAAA+P//FwAAAAAAAAAAAAAAAAAAAP8BxvMxfwAA8P///3cAAAAAAAAAAAAcAIDh//9/3IcLAAcAAAAAAAAAAAAAgN9/xy+8xwEA4P///zcAAAAAAAAAAAAGAJ7i//////8fAD4AAAAA/P//////////////////////////////////////////////////////////AADwTwAAAADwH/D4//8AwP7/fxEAAAAAANgHAAAAgN9/////////////DwAAAAD+//+Bvob/H9SBof8AwP7//w8AAAAAoP8PAAAAD9///////////////48//P//////////////////////////////HwAA/PyFAAECAAAAAAAAAAAAAAAA4P//////////////////////////////DwAA4A4AADAAAAAAAAAAAAAAAAAAAP7/////////////////////////////AQBg4AAAAAwAAAAAAAAAAAAAAAAADv//////////////////////////////AByADwAAAAAAAAAAAAAAAAAAAAAAwAD4///////////Pw/gHAP4PAMA/AACA//F//v////////////////////8fAAP4///////////BAGAHAP4HAAADAACw//z///////////////////////9/AID//////////38AQ4AJAPwDAAAAAAD8P/7/////////////////////f/5fAMD//////////z8AwA8AAPgDAAAAAAD+H/z/////////////////////Mf8BAID/7/z//////x8AwD8AAMAAAAAAAAT+P7z+//////////////////9/wG8AAAD8AwD//////x8AwD8IAAAAAAAAAAC+P2D///////////////////91cAAAAACACwD4/////38AwP8eAAAAAAAAgAGcH/T//////////////////wEAOAAAAACADgDw/////38AgP8/AAAAAAAA4AMAX/T//////////////////wAAfgAAAAAwAABA//////8PgP8/AAAAAAAAgAFwHv7/////////////////PwAAfwAAAAAAAABA//////8/gP//AAAAAAAAgAPwAv7/////////////////DwAAPwAAAIAAAAAA/P//////8///AwAAAAAAcAcgcv//////////////////HwAAHwAAAAAAAACA/P//////4///DwAAAAAAPA7o/////////////////////wEADwAAAAAAAAAA8f//////4///DwAAAAAAPD/+/////////////////////wUAAwAAAAAAAAAA8P//////////FwAAAAAAAB///////////////////////wUAAwAAAAAAAAAAkP//////////CAAAAAAAgMD//////////////////////wwAAAAAAAAAAAAAYP////////8xLAAAAAAAAPT//////////////////////wwAAAAAAAAAAAAAAP///////38PfAAAAAAAgP///////////////////////wQAAAAAAAAAAAAAAP3///////8HUAAAAAAAAPz/////////////////////fwQAAAAAAAAAAAAAAP////////+XAAAAAAAAAPz////3/B/+////////////PwgAAAAAAAAAAAAAAP////////9/AAAAAAAAAPj//f9j/A/+////////////HwAAAAAAAAAAAAAAAP////////8MAAAAAAAAAPj/+P8B/Mf/////////////DwQAAAAAAAAAAAAAAP///////z8AAAAAAAAAcPzH4/8B8I//////////////Bx4AAAAAAAAAAAAAAP///////x8AAAAAAAAA+H+gw/8AwA/+//////////9/AAQAAAAAAAAAAAAAAP///////x8AAAAAAAAA+D8Ajv/w4B/8//////////8/AAAAAAAAAAAAAAAAAP///////wMAAAAAAAAA+B8wuA/+/z/+/////////98fAAMAAAAAAAAAAAAAAP///////wMAAAAAAAAA+E8wEIf//x/+/////////2cOAAMAAAAAAAAAAAAAAP7//////wEAAAAAgAAA+A8AEM7//x/8/////////wMOAAMAAAAAAAAAAAAAAPz//////wAAAAAAAAAA+AcABoT//x/8/////////zcYgAEAAAAAAAAAAAAAAPz//////wAAAAAAAAAAQOB/AAA2/////////////x8Y8AEAAAAAAAAAAAAAAPj//////wAAAAAAAAAAQPh/AAAA/////////////w8c/AAAAAAAAAAAAAAAAPj/////fwAAAAAAAAAA4P8/AAAA/////////////w+EGwAAAAAAAAAAAAAAAMD/////HwAAAAAAAAAA8P9/AACA/////////////x/EAwAAAAAAAAAAAAAAAID/////BwAAAAAAAAAA+P//BweA/////////////x+AAAAAAAAAAAAAAAAAAID9////BwAAAAAAAAAA/P//D3/A/////////////x9AAAAAAAAAAAAAAAAAAAD5////BwAAAAAAAAAA/P//f////////////////x8AAAAAAAAAAAAAAAAAAAD2/x8CBgAAAAAAAAAA/P/////v/4///////////z8AAAAAAAAAAAAAAAAAAAD0/wcABgAAAAAAAAAA/v///////4///////////z8AAAAAAAAAAAAAAAAAAADu/wcADgAAAAAAAACA//////8//x/+/////////x8AAAAAAAAAAAAAAAAAAACY/wcADAAAAAAAAADA//////8//z/g/////////w8AAAAAAAAAAAAAAAAAAACQ/wcACAAAAAAAAADg//////9//j+Av////////w8AAAAAAAAAAAAAAAAAAAAQ/wMAAAAAAAAAAADg//////9//n8YgP///////yMAAAAAAAAAAAAAAAAAAABA/gMAAAAAAAAAAADw////////+P9/AP///////xEAAAAAAAAAAAAAAAAAAAAA/AMAPQAAAAAAAADw////////+P//APz/////PxAAAAAAAAAAAAAAAAAAAAAA+AMIYAAAAAAAAAD4////////+f9/AOz/B///BAAAAAAAAAAAAAAAAAAAAAAA/AccgAEAAAAAAADw////////8f9/AOD/B/5/BAAAAAAAAAAAAAAAAQAAAAAA+A8eADgAAAAAAADw////////4f8/AOD/Afw/BgAAAAAAAAAAAAAAAAAAAAAA8J8OAPwAAAAAAADw////////4/8fAOD/APw/AgAAAAAAAAAAAAAAAAAAAAAAgP8PAAAAAAAAAADw////////x/8HAOB/APh/ADAAAAAAAAAAAAAAAAAAAAAAAP4PAAAAAAAAAADw////////h/8BAOA/AMz/ADAAAAAAAAAAAAAAAAAAAAAAAID/AAAAAAAAAAD4////////j/8AAMAPAMD/ARAAAAAAAAAAAAAAAAAAAAAAAAD/AQAAAAAAAAD4////////nx8AAMAPAMD/ATAAAAAAAAAAAAAAAAAAAAAAAAD4AAAAAAAAAAD4////////vwcAAIAPAMD+AdAAAAAAAAAAAAAAAAAAAAAAAADgAAAAAAAAAAD4////////fwACAIAPAID8AQABAAAAAAAAAAAAAAAAAAAAAADAAEgAAAAAAADg////////f0AAAAAPAID4AUADAAAAAAAAAAAAAAAAAAAAAADAAe8TAAAAAADg/////////34AAAAPAEBwAAgAAAAAAAAAAAAAAAAAAAAAAAAAE+9/AAAAAADA/////////38AAAAXAEAgAAQCAAAAAAAAAAAAAAAAAAAAAAAAz///AAAAAACA/////////z8AAAASAMAAAIADAAAAAAAAAAAAAAAAAAAAAAAAyP//AQAAAAAA/////////z8AAAAwAIAAAAAHAAAAAAAAAAAAAAAAAAAAAAAAgP//AwAAAAAA/n///////x8AAAAwAAADAAMDAAAAAAAAAAAAAAAAAAAAAAAAgP//fwAAAAAA/A/+/////x8AAAAAAAgHgAcAAAAAAAAAAAAAAAAAAAAAAAAAgP///wAAAAAAEADk/////w8AAAAAADAGwAcAAAAAAAAAAAAAAAAAAAAAAAAAgP///wEAAAAAAADA/////wcAAAAAAGAG4AEAAAAAAAAAAAAAAAAAAAAAAAAAwP///wEAAAAAAADA/////wMAAAAAAMAM+AMQAAAAAAAAAAAAAAAAAAAAAAAA4P///wMAAAAAAADA/////wAAAAAAAIAL/gMQAAAAAAAAAAAAAAAAAAAAAAAA8P///wEAAAAAAADg////fwAAAAAAAIAH/uMQAAAAAAAAAAAAAAAAAAAAAAAA8P///w8AAAAAAADg////PwAAAAAAAAAX/gNIAQAAAAAAAAAAAAAAAAAAAAAA+P//f3cAAAAAAADg////PwAAAAAAAAAO/DkIAwAAAAAAAAAAAAAAAAAAAAAA+P///3sAAAAAAADA////HwAAAAAAAAB+/DkA8AEAAAAAAAAAAAAAAAAAAAAA+P////8fAAAAAACA////DwAAAAAAAAA8gChE/g8AAAAAAAAAAAAAAAAAAAAA+P////8/AAAAAAAA////BwAAAAAAAAA4AAAA8B8AAAAAAAAAAAAAAAAAAAAA+P//////AQAAAAAA////BwAAAAAAAAAwAAgAxD8NAAAAAAAAAAAAAAAAAAAA8P//////AQAAAAAA////BwAAAAAAAADAAQAAhP+AAAAAAAAAAAAAAAAAAAAA8P//////AQAAAAAA/v//BwAAAAAAAACAHwCAwH8AAAAAAAAAAAAAAAAAAAAA4P//////AQAAAAAA/v//BwAAAAAAAAAAgN8EAMcAAAAAAAAAAAAAAAAAAAAAwP//////AAAAAAAA/v//DwAAAAAAAAAAAAgBAIAFAAAAAAAAAAAAAAAAAAAAwP//////AAAAAAAA/P//DwAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAgP////9/AAAAAAAA/P//DwAAAAAAAAAAAABAAQQgAAAAAAAAAAAAAAAAAAAAgP////8/AAAAAAAA/v//HyAAAAAAAAAAAACAHwQAAAAAgAAAAAAAAAAAAAAAAP////8fAAAAAAAA/v//HzAAAAAAAAAAAADADwwAAAAAAAAAAAAAAAAAAAAAAP////8fAAAAAAAA////HzAAAAAAAAAAAADMDxwAAAAAAAAAAAAAAAAAAAAAAP7///8fAAAAAAAA////HzwAAAAAAAAAAAD/Dx4AAAAAAAAAAAAAAAAA/P////////8fAAAAAAAA////Dz8AAAAAAAAAAID/vx4AAAiAAAAAQAAAAAAAAAAAAOD///8fAAAAAAAA////Ax8AAAAAAAAAAMD//z4AAAAAAAAAAAAAAAAAAAAAAMD///8PAAAAAAAA////AR8AAAAAAAAAAMD//z8AAAAAAAAAAAAAAAAAAAAAAMD///8PAAAAAAAA/v9/AB8AAAAAAAAAAOD///8AAAAAAAAAAAAAAAAAAAAAAMD///8PAAAAAAAA/v9/AB8gAAAAAAAAAPz///8BAAEAAAAAAAAAAAAAAAAAAMD///8HAAAAAAAA/P9/gA8AAAAAAAAAgP////8BAAIAAAAAAAAAAAAAAAAAAMD///8DAAAAAAAA/P//gA8AAAAAAAAAwP////8DAAAAAAAAAAAAAAAAAAAAAMD//38AAAAAAAAA/P9/AA8AAAAAAAAAwP////8HAAAAAAAAAAAAAAAAAAAAAOD//x8AAAAAAAAA+P9/AAcAAAAAAAAA4P////8PAAAAAAAAAAAAAAAAAAAAAOD//wcAAAAAAAAA+P8fAAIAAAAAAAAAwP////8fAAAAAAAAAAAAAAAAAAAAAOD//wcAAAAAAAAA+P8fAAAAAAAAAAAA4P////8fAAAAAAAAAAAAAAAAAAAAAOD//w8AAAAAAAAA+P8fAAAAAAAAAAAAwP////8/AAAAAAAAAAAAAAAAAAAAAOD//wcAAAAAAAAA8P8PAAAAAAAAAAAAgP////8/AAAAAAAAAAAAAAAAAAAAAOD//wMAAAAAAAAA4P8HAAAAAAAAAAAAgP////8fAAAAAAAAAAAAAAAAAAAAAPD//wMAAAAAAAAA4P8HAAAAAAAAAAAAgP////8fAAAAAAAAAAAAAAAAAAAAAPD//wAAAAAAAAAAwP8DAAAAAAAAAAAAAP////8fAAAAAAAAAAAAAAAAAAAAAOD//wAAAAAAAAAAwP8BAAAAAAAAAAAAAP8D/P8PAAAAAAAAAAAAAAAAAAAAAPD/fQAAAAAAAAAAwH8AAAAAAAAAAAAAAP8A2P8HAAAAAAAAAAAAAAAAAAAAAPD/OwAAAAAAAAAAgAAAAAAAAAAAAAAAAAcA6P8HAAAAAAAAAAAAAAAAAAAAAPj/BwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAwP8DAAACAAAAAAAAAAAAAAAAAPj/BwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP8DAAAEAAAAAAAAAAAAAAAAAPz/BwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP8DAAAIAAAAAAAAAAAAAAAAAPz/AwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGgAAAA4AAAAAAAAAAAAAAAAAPg/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAcAAAAAAAAAAAAAAAAAPw/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAYAAAAAAAAAAAAAAAAAPwHAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOAAAAALAAAAAAAAAAAAAAAAAPgPAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOAAAIADAAAAAAAAAAAAAAAAAPgHAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAMABAAAAAAAAAAAAAAAAAPgHAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHAAAAAAAAAAAAAAAAAAAP4BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHgAAAAAAAAAAAAAAAAAAP4BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADAAAAAAAAAAAAAAAAAAAPwDAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP0BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP4AAAAAAAAAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHwAAwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAJQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAANADAACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAwAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMAAAAAAAAAAAAAAAAAMAfAAAAAAB/eADGPwAAQAAAAAAAAAAAAAAAAAAAAIADAAAAAAAAAAAAAAAAAOT/AQCA/////////w8AAAAAAAAAAAAAAAAAAAAAAAAWAAAAAAAAAAAAAAAA4P///wP4//////////8HAAAAAAAAAAAAAAAAAAAAALgfAAAAAAAAAAAAAABg8P///wH/////////////DwAAAAAAAAAAAAAAAAAAAGA/AAAAAAAAAAA4fwL+/////+H/////////////XwAAAAAAAAAAAAAAAAAAAPg+AAAAAAAA9/f///////////j//////////////38AAAAAAAAAAAAAAA4AAHh+AAAAAAAA////////////f/7//////////////x8AAAAAAAAAIAAAAP9/WPp/AAAAAADw/////////////////////////////wcAAAAAAAAAEeA3AP////9/AAAAAAD8////////////////////////////fwEAAAAAAID///////////8PAAAAAID+////////////////////////////PwAAAAAAAP7//////////z8AAAAAgP//////////////////////////////fwAAAADAH////////////wMAAAAA/P///////////////////////////////xwAAAAA////////////fAABAPwA/////////////////////////////////wcAAAAe4P///////////zAAAPwBwP//////////////////////////////DwAAAAAAwP///////////wD8wB8A+P//////////////////////////////HwAAAAAG/v////////////8HAAD8////////////////////////////////HwAAAAAA+P////////////8f8P///////////////////////////////////wEAAPjr/////////////////////////////////////////////////////38AgP8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA');
+const isLand=(lat,lon)=>{const i=Math.min(359,Math.floor(lon+180)),j=Math.min(179,Math.floor(90-lat)),id=j*360+i;return MASK.charCodeAt(id>>3)>>(id&7)&1};
+let sd=5;const rnd=()=>{sd=sd+0x6D2B79F5|0;let t=Math.imul(sd^sd>>>15,1|sd);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+
+/* ---------- network ---------- */
+const PORTS={SHA:['Shanghai',31.23,121.49],SZX:['Shenzhen',22.5,113.9],SGP:['Singapore',1.26,103.84],BUS:['Busan',35.1,129.04],ROT:['Rotterdam',51.95,4.05],HAM:['Hamburg',53.54,9.97],ANR:['Antwerp',51.26,4.4],FXT:['Felixstowe',51.95,1.33],LAX:['Los Angeles',33.73,-118.26],NYC:['New York',40.67,-74.04],SAV:['Savannah',32.08,-81.09],JEA:['Jebel Ali',25.01,55.06],KHI:['Karachi',24.84,66.98],NSA:['Mumbai',18.95,72.95],SSZ:['Santos',-23.96,-46.3],SYD:['Sydney',-33.86,151.2],YVR:['Vancouver',49.29,-123.11],FRA:['Frankfurt',50.03,8.56],ORD:['Chicago',41.98,-87.9],MIL:['Milan',45.46,9.19],LHE:['Lahore',31.52,74.36]};
+const SUEZ=[[12,52],[12.6,43.4],[20,38.4],[27.5,33.8],[30,32.55],[31.6,32.3],[34.5,23],[37.2,10.5],[36.8,1],[35.95,-5.6],[37,-10]],CANAL=4;
+const CAPE=[[-5,72],[-20,60],[-30,45],[-36,26],[-35,18],[-28,13],[-15,8],[-2,0],[4,-10],[10,-19],[20,-19],[28,-16],[37,-12]];
+const EUR=[[43.5,-10],[48.5,-5.5],[50.1,-1]];
+const SAMPLE=[
+ {id:'AE1',from:'SHA',to:'ROT',mode:'Sea',pre:['SHA',[24,119.5],[12,111],'SGP',[5.5,97],[6,85],[5.8,80]],suez:1,post:[...EUR,'ROT'],rate:2850,n:10},
+ {id:'AE2',from:'SZX',to:'HAM',mode:'Sea',pre:['SZX',[16,113],[8,108],'SGP',[5.5,97],[6,85],[5.8,80]],suez:1,post:[...EUR,[52.5,3],[54,7.5],'HAM'],rate:2950,n:9},
+ {id:'IE1',from:'NSA',to:'FXT',mode:'Sea',pre:['NSA',[15,68],[12,62]],suez:1,post:[...EUR,'FXT'],rate:2300,n:7},
+ {id:'ME1',from:'KHI',to:'JEA',mode:'Sea',pts:['KHI',[24.3,62],[25.6,57.5],[26.4,56.3],[25.6,55.5],'JEA'],rate:950,n:6},
+ {id:'TP1',from:'SHA',to:'LAX',mode:'Sea',pts:['SHA',[33,130],[40,160],[42,-170],[38,-140],'LAX'],rate:2400,n:9},
+ {id:'TP2',from:'BUS',to:'YVR',mode:'Sea',pts:['BUS',[38,140],[46,165],[50,-160],[50,-135],'YVR'],rate:2200,n:6},
+ {id:'AS1',from:'SHA',to:'SAV',mode:'Sea',pts:['SHA',[30,135],[25,170],[18,-140],[12,-100],[7.5,-80],[8.9,-79.5],[9.4,-79.9],[12,-79],[16,-76],[20,-73.6],[24,-75],[29,-79],'SAV'],rate:3600,n:7},
+ {id:'TA1',from:'ROT',to:'NYC',mode:'Sea',pts:['ROT',[51.5,2],[50,-2],[49.5,-6],[46,-30],[41,-60],'NYC'],rate:1900,n:7},
+ {id:'SA1',from:'SSZ',to:'ROT',mode:'Sea',pts:['SSZ',[-20,-38],[-5,-33],[10,-24],[28,-17],[37,-12],...EUR,'ROT'],rate:2100,n:6},
+ {id:'OC1',from:'SYD',to:'SGP',mode:'Sea',pts:['SYD',[-37.5,151],[-39.5,144],[-35.5,116],[-22,111],[-8.5,105],'SGP'],rate:1700,n:5},
+ {id:'AF1',from:'SZX',to:'FRA',mode:'Air',pts:['SZX','FRA'],rate:3.4,n:6},
+ {id:'AF2',from:'SHA',to:'ORD',mode:'Air',pts:['SHA','ORD'],rate:3.8,n:5},
+ {id:'AF3',from:'JEA',to:'NYC',mode:'Air',pts:['JEA','NYC'],rate:3.1,n:4},
+ {id:'RD1',from:'ROT',to:'MIL',mode:'Road',pts:['ROT',[50.8,6],[48,8],[46.5,8.8],'MIL'],rate:1400,n:5},
+ {id:'RD2',from:'KHI',to:'LHE',mode:'Road',pts:['KHI',[27.7,68.8],[30.2,71.5],'LHE'],rate:900,n:5}];
+const SPEED={Sea:600,Air:9000,Road:650},DWELL={Sea:3,Air:.6,Road:.3};
+const CARGO={Sea:['Apparel','Electronics','Furniture','Auto parts','Toys','Home goods','Textiles','Machinery'],Air:['Phones','Pharma','Semiconductors','Fashion samples','Spare parts'],Road:['Groceries','Packaging','Retail stock','Cotton yarn']};
+const v3=(lat,lon,h=1)=>{const a=lat*D2R,b=lon*D2R;return new THREE.Vector3(Math.cos(a)*Math.sin(b)*h,Math.sin(a)*h,Math.cos(a)*Math.cos(b)*h)};
+const ll=p=>typeof p==='string'?[PORTS[p][1],PORTS[p][2]]:p;
+function mkPath(list,mode){const P=list.map(ll),u=[];
+ for(let i=0;i<P.length-1;i++){const A=v3(...P[i]),B=v3(...P[i+1]),ang=A.angleTo(B),n=Math.max(1,Math.ceil(ang/D2R/1.2));
+  for(let k=0;k<n;k++){const t=k/n,s=Math.sin(ang);u.push(ang<1e-6?A.clone():A.clone().multiplyScalar(Math.sin((1-t)*ang)/s).add(B.clone().multiplyScalar(Math.sin(t*ang)/s)))}}
+ u.push(v3(...P[P.length-1]));const cum=[0];for(let i=1;i<u.length;i++)cum.push(cum[i-1]+u[i-1].angleTo(u[i])*EARTH);
+ const km=cum[cum.length-1],arc=Math.min(.22,.05+km/60000);
+ const pts=u.map((p,i)=>p.clone().multiplyScalar(mode==='Air'?1+arc*Math.sin(Math.PI*cum[i]/km):1.004));return{pts,cum,km}}
+function at(path,d,out){const c=path.cum,km=path.km;d=Math.max(0,Math.min(km,d));let lo=0,hi=c.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(c[m]<=d)lo=m;else hi=m}
+ const t=(d-c[lo])/((c[hi]-c[lo])||1);return out.copy(path.pts[lo]).lerp(path.pts[hi],t)}
+let LANES=[],SHIPS=[],scen=null,mode='All',sel=null,serial=24800;
+function laneSetup(defs){LANES=defs.map(L=>{const o={...L,name:PORTS[L.from][0]+' → '+PORTS[L.to][0]};
+ if(L.suez){o.paths={base:mkPath([...L.pre,...SUEZ,...L.post],L.mode),cape:mkPath([...L.pre,...CAPE,...L.post],L.mode)};o.kmPre=mkPath(L.pre,L.mode).km;o.kmCanal=mkPath([...L.pre,...SUEZ.slice(0,CANAL+1)],L.mode).km}
+ else o.paths={base:mkPath(L.pts,L.mode)};return o})}
+function newShip(L,d){const r=rnd(),delay=r<.72?rnd()*8:r<.9?10+rnd()*24:36+rnd()*60;const units=L.mode==='Air'?Math.round(400+rnd()*3200):L.mode==='Sea'?1+Math.floor(rnd()*4):1;
+ return{id:'DD-'+(serial++),L,d,route:'base',delay,extra:0,xcost:0,units,cost:L.mode==='Air'?units*L.rate:units*L.rate*(.92+rnd()*.16),cargo:CARGO[L.mode][Math.floor(rnd()*CARGO[L.mode].length)]}}
+function shipsSetup(){SHIPS=[];for(const L of LANES)for(let k=0;k<L.n;k++)SHIPS.push(newShip(L,L.paths.base.km*((k+rnd()*.8)/L.n)))}
+const path=s=>s.L.paths[s.route];
+const tot=s=>s.delay+s.extra;
+const st=h=>h<12?0:h<36?1:2;
+const SC=['#2ed3c6','#ff9f43','#ff4d5e'],SN=['On time','At risk','Delayed'],PC=['p-ok','p-risk','p-late'];
+const eta=s=>(path(s).km-s.d)/SPEED[s.L.mode]+DWELL[s.L.mode]*(1-s.d/path(s).km)+tot(s)/24;
+const costOf=s=>s.cost+s.xcost*s.units;
+
+/* ---------- scenarios ---------- */
+const SCN=[{id:'suez',t:'Close the Suez Canal',d:'Asia and India to Europe goes round the Cape',at:[30,32.55],lab:'Suez closed'},
+ {id:'strike',t:'48-hour strike in Rotterdam',d:'Inbound boxes wait at anchor',at:[51.95,4.05],lab:'Port strike'},
+ {id:'typhoon',t:'Typhoon off Shanghai',d:'Departures from China and Korea held',at:[26,125],lab:'Typhoon'}];
+function applyScen(id){for(const s of SHIPS){s.extra=0;s.xcost=0;if(s.route==='cape'){s.route='base';s.d=Math.min(s.d,s.L.kmPre)}}
+ scen=id;if(!id)return;
+ for(const s of SHIPS)hit(s,true)}
+function hit(s,existing){const L=s.L,p=s.d/path(s).km;
+ if(scen==='suez'&&L.suez&&s.route==='base'&&s.d<L.kmCanal){s.route='cape';s.d=Math.min(s.d,L.kmPre);s.extra=(L.paths.cape.km-L.paths.base.km)/SPEED.Sea*24;s.xcost=1150}
+ if(scen==='strike'&&L.to==='ROT'&&(p>.4||!existing))s.extra=Math.max(s.extra,60);
+ if(scen==='typhoon'&&['SHA','SZX','BUS'].includes(L.from)&&L.mode!=='Road'&&p<.3)s.extra=L.mode==='Air'?14:36}
+
+/* ---------- three.js globe ---------- */
+const host=$('#globe'),cv=$('#cv'),labelsEl=$('#labels');
+const R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});R.setPixelRatio(Math.min(2,devicePixelRatio));
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(38,1,.1,50),G=new THREE.Group();scene.add(G);
+G.add(new THREE.Mesh(new THREE.SphereGeometry(1,96,64),new THREE.MeshBasicMaterial({color:0x0b1433})));
+scene.add(new THREE.Mesh(new THREE.SphereGeometry(1.13,64,48),new THREE.ShaderMaterial({side:THREE.BackSide,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,
+ vertexShader:'varying vec3 vN;void main(){vN=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:'varying vec3 vN;void main(){float i=pow(max(0.,.72-dot(vN,vec3(0,0,1.))),3.);gl_FragColor=vec4(.25,.42,1.,1.)*i*1.4;}'})));
+const PM=()=>new THREE.ShaderMaterial({uniforms:{uPR:{value:R.getPixelRatio()}},transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+ vertexShader:'attribute float aSize;attribute vec3 aCol;varying vec3 vC;uniform float uPR;void main(){vC=aCol;vec4 mv=modelViewMatrix*vec4(position,1.);gl_PointSize=aSize*uPR*(4.5/-mv.z);gl_Position=projectionMatrix*mv;}',
+ fragmentShader:'varying vec3 vC;void main(){float d=length(gl_PointCoord-.5);if(d>.5)discard;float a=smoothstep(.5,.1,d);gl_FragColor=vec4(vC,a);}'});
+function cloud(pos,cols,sizes){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('aCol',new THREE.BufferAttribute(cols,3));g.setAttribute('aSize',new THREE.BufferAttribute(sizes,1));const p=new THREE.Points(g,PM());p.frustumCulled=false;return p}
+{const N=36000,P=[],C=[],S=[],c=new THREE.Color();for(let k=0;k<N;k++){const y=1-2*(k+.5)/N,lat=Math.asin(y)/D2R,lon=((k*137.50776)%360)-180;if(!isLand(lat,lon)||lat<-62)continue;const v=v3(lat,lon,1.001);P.push(v.x,v.y,v.z);c.set(lat>60?'#3d5fd0':'#3253c4');C.push(c.r,c.g,c.b);S.push(2.4)}
+ G.add(cloud(new Float32Array(P),new Float32Array(C),new Float32Array(S)))}
+{const P=[],C=[],S=[];for(const k in PORTS){const v=v3(PORTS[k][1],PORTS[k][2],1.006);P.push(v.x,v.y,v.z);C.push(1,1,1);S.push(6)}G.add(cloud(new Float32Array(P),new Float32Array(C),new Float32Array(S)))}
+let laneMeshes=[];const MODEC={Sea:0x4f7cff,Air:0xb7c4ff,Road:0x7fe3d9};
+function drawLanes(){for(const m of laneMeshes){G.remove(m);m.geometry.dispose();m.material.dispose()}laneMeshes=[];
+ for(const L of LANES){const used=new Set(SHIPS.filter(s=>s.L===L).map(s=>s.route));used.add('base');if(scen==='suez'&&L.suez)used.delete('base'),used.add('cape');
+  for(const r of used){const p=L.paths[r];if(!p)continue;const curve=new THREE.CatmullRomCurve3(p.pts);
+   const m=new THREE.Mesh(new THREE.TubeGeometry(curve,Math.min(600,p.pts.length*3),L.mode==='Air'?.0022:.0032,6,false),new THREE.MeshBasicMaterial({color:r==='cape'?0xff4d5e:MODEC[L.mode],transparent:true,opacity:.55,blending:THREE.AdditiveBlending,depthWrite:false}));
+   m.userData.L=L;G.add(m);laneMeshes.push(m)}}styleLanes()}
+function styleLanes(){for(const m of laneMeshes){const L=m.userData.L,vis=mode==='All'||L.mode===mode;m.visible=vis;m.material.opacity=sel?(sel===L?1:.12):.55;m.scale.setScalar(1)}}
+let shipPts=null;
+function drawShips(){if(shipPts){G.remove(shipPts);shipPts.geometry.dispose()}const n=SHIPS.length;shipPts=cloud(new Float32Array(n*3),new Float32Array(n*3),new Float32Array(n));G.add(shipPts)}
+const hot=new THREE.Group();G.add(hot);
+function drawHot(){hot.clear();const s=SCN.find(x=>x.id===scen);if(!s)return;for(let k=0;k<3;k++){const m=new THREE.Mesh(new THREE.RingGeometry(.03,.038,48),new THREE.MeshBasicMaterial({color:0xff4d5e,transparent:true,side:THREE.DoubleSide,depthWrite:false}));
+ m.position.copy(v3(s.at[0],s.at[1],1.008));m.lookAt(0,0,0);m.userData.k=k;hot.add(m)}}
+/* labels */
+const LB=[];for(const k of ['SHA','SGP','ROT','LAX','NYC','JEA','KHI','SSZ','SYD','YVR','NSA','BUS','SAV','ORD','LHE','SZX'])addLabel(PORTS[k][0],v3(PORTS[k][1],PORTS[k][2],1.03),'');
+function addLabel(t,v,cls){const e=document.createElement('div');e.className='pl '+cls;e.textContent=t;labelsEl.appendChild(e);const o={e,v};LB.push(o);return o}
+let hotLabel=null;
+/* camera + interaction */
+let yaw=-60*D2R,pitch=25*D2R,tyaw=yaw,tpitch=pitch,zoom=3.35,tzoom=3.35,drag=null,idle=0,focusT=0;
+host.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,yaw,pitch,t:e.pointerType};host.style.cursor='grabbing'});
+addEventListener('pointermove',e=>{if(!drag)return;yaw=tyaw=drag.yaw+(e.clientX-drag.x)*.006;if(drag.t==='mouse')pitch=tpitch=Math.max(-1.2,Math.min(1.2,drag.pitch+(e.clientY-drag.y)*.005));idle=performance.now()});
+addEventListener('pointerup',()=>{drag=null;host.style.cursor=''});addEventListener('pointercancel',()=>{drag=null});
+host.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){tyaw-=.3;idle=performance.now()}if(e.key==='ArrowRight'){tyaw+=.3;idle=performance.now()}});
+$('#zi').onclick=()=>tzoom=Math.max(2.1,tzoom-.4);$('#zo').onclick=()=>tzoom=Math.min(4.2,tzoom+.4);
+function focus(lat,lon){let t=-lon*D2R,d=t-yaw;d=Math.atan2(Math.sin(d),Math.cos(d));tyaw=yaw+d;tpitch=Math.max(-1,Math.min(1,lat*D2R));idle=performance.now()+6000;focusT=1}
+const ro=new ResizeObserver(()=>{const w=host.clientWidth,h=host.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()});ro.observe(host);
+let simT=Date.now(),last=performance.now();const tv=new THREE.Vector3(),wv=new THREE.Vector3(),tc=new THREE.Color();
+function frame(){requestAnimationFrame(frame);const now=performance.now(),dt=Math.min(.1,(now-last)/1000);last=now;const hrs=dt*3;simT+=hrs*3600e3;
+ for(const s of SHIPS){s.d+=SPEED[s.L.mode]/24*hrs;if(s.d>=path(s).km)arrive(s)}
+ if(!drag&&now-idle>3000&&!RM)tyaw+=.0009;
+ yaw+=(tyaw-yaw)*.06;pitch+=(tpitch-pitch)*.06;zoom+=(tzoom*(cam.aspect<.9?.9/cam.aspect:1)-zoom)*.08;
+ G.rotation.set(pitch,yaw,0);cam.position.set(0,0,zoom);cam.lookAt(0,0,0);
+ if(shipPts){const a=shipPts.geometry.attributes,P=a.position.array,C=a.aCol.array,S=a.aSize.array;
+  SHIPS.forEach((s,i)=>{at(path(s),s.d,tv);P[i*3]=tv.x;P[i*3+1]=tv.y;P[i*3+2]=tv.z;tc.set(SC[st(tot(s))]);const vis=(mode==='All'||s.L.mode===mode)&&(!sel||sel===s.L);
+   C[i*3]=tc.r;C[i*3+1]=tc.g;C[i*3+2]=tc.b;S[i]=vis?(st(tot(s))?11:9)*(sel?1.3:1):0});
+  a.position.needsUpdate=a.aCol.needsUpdate=a.aSize.needsUpdate=true}
+ hot.children.forEach(m=>{const k=((now/1600+m.userData.k/3)%1);m.scale.setScalar(1+k*5);m.material.opacity=(1-k)*.9});
+ R.render(scene,cam);G.updateMatrixWorld();const W=host.clientWidth,H=host.clientHeight;
+ for(const l of LB){wv.copy(l.v).applyMatrix4(G.matrixWorld);const facing=wv.z/wv.length();if(facing<.25){l.e.style.display='none';continue}l.e.style.display='';wv.project(cam);
+  l.e.style.opacity=Math.min(1,(facing-.25)*4);l.e.style.transform=`translate(${(wv.x*.5+.5)*W+6}px,${(-wv.y*.5+.5)*H}px) translate(0,-50%)`}}
+
+/* ---------- live feed ---------- */
+const FEED=[];const fmtT=t=>new Date(t).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+function feed(text,k){FEED.unshift({t:simT,text,k});FEED.length=Math.min(FEED.length,40);$('#feed').innerHTML=FEED.slice(0,12).map(f=>`<li><time>${fmtT(f.t)}</time><span><i class="k" style="background:${SC[f.k]}"></i>${esc(f.text)}</span></li>`).join('')}
+let arrN=0;
+function arrive(s){const late=tot(s);if(arrN++%2===0)feed(`${s.id} ${s.cargo.toLowerCase()} arrived in ${PORTS[s.L.to][0]}${late>=12?`, ${Math.round(late)} h late`:' on time'}`,st(late));
+ const n=newShip(s.L,0);Object.assign(s,n);if(scen)hit(s,false);if(s.route==='cape'&&scen==='suez')feed(`${s.id} departed ${PORTS[s.L.from][0]}, routed via the Cape`,1)}
+function tick(){const s=SHIPS[Math.floor(Math.random()*SHIPS.length)],p=s.d/path(s).km,r=Math.random();
+ if(p>.88)feed(`${s.id} cleared customs at ${PORTS[s.L.to][0]}`,st(tot(s)));
+ else if(r<.45){const h=3+Math.round(Math.random()*9);s.delay+=h;feed(`${s.id} ETA slipped ${h} h on ${s.L.name}`,st(tot(s)))}
+ else if(r<.75){const h=Math.min(s.delay,3+Math.round(Math.random()*6));s.delay-=h;if(h>0)feed(`${s.id} made up ${h} h on ${s.L.name}`,st(tot(s)))}
+ else feed(`${s.id} position update: ${Math.round(p*100)}% of the way to ${PORTS[s.L.to][0]}`,st(tot(s)))}
+
+/* ---------- numbers ---------- */
+function kp(list,base){const n=list.length,s=list.map(x=>base?x.delay:tot(x)),ot=s.filter(h=>h<12).length;return{n,ot:n?ot/n:0,avg:n?s.reduce((a,b)=>a+b,0)/n:0,cost:list.reduce((a,x)=>a+(base?x.cost:costOf(x)),0),late:n-ot}}
+function laneStats(L){const l=SHIPS.filter(s=>s.L===L),c=[0,0,0];l.forEach(s=>c[st(tot(s))]++);const k=kp(l);
+ return{...k,c,transit:l.length?l.reduce((a,s)=>a+path(s).km/SPEED[L.mode]+DWELL[L.mode],0)/l.length:0,cps:l.length?k.cost/l.length:0}}
+function render(){const K=kp(SHIPS),B=kp(SHIPS,true),d=(a,b,f,goodUp)=>{if(!scen)return'';const x=a-b;if(Math.abs(x)<1e-9)return'<em>no change</em>';const good=goodUp?x>0:x<0;return`<em class="${good?'good':'bad'}">${x>0?'+':'−'}${f(Math.abs(x))} vs normal</em>`};
+ $('#kpis').innerHTML=[['Shipments in transit',K.n,''],['On time',Math.round(K.ot*100)+'%',d(K.ot*100,B.ot*100,v=>v.toFixed(0)+' pts',1)],['Average delay',K.avg.toFixed(1)+' h',d(K.avg,B.avg,v=>v.toFixed(1)+' h',0)],['Freight in transit',money(K.cost),d(K.cost,B.cost,money,0)]].map(r=>`<div><small>${r[0]}</small><b class="num">${r[1]}</b>${r[2]||'<em></em>'}</div>`).join('');
+ const rows=LANES.map(L=>({L,s:laneStats(L)})).filter(r=>r.s.n);
+ let f;if(scen==='suez'){const r=SHIPS.filter(s=>s.route==='cape'),dd=r.length?r.reduce((a,s)=>a+s.extra,0)/r.length/24:0;f=`Closing Suez sends ${r.length} shipments round the Cape: about ${dd.toFixed(1)} extra days each and ${money(K.cost-B.cost)} more freight.`}
+ else if(scen==='strike'){const r=SHIPS.filter(s=>s.L.to==='ROT'&&s.extra>0);f=`A 48-hour Rotterdam strike holds ${r.length} inbound shipments for about 2.5 days. On time falls to ${Math.round(K.ot*100)}%.`}
+ else if(scen==='typhoon'){const r=SHIPS.filter(s=>s.extra>0);f=`The typhoon holds ${r.length} departures from China and Korea. On time falls to ${Math.round(K.ot*100)}%.`}
+ else{const w=rows.filter(r=>r.s.n>=3).sort((a,b)=>a.s.ot-b.s.ot)[0];f=`${Math.round(K.ot*100)}% of ${K.n} shipments are on time. ${w?`${w.L.name} needs attention: ${w.s.late} of ${w.s.n} late or at risk.`:''}`}
+ $('#finding').textContent=f;
+ rows.sort((a,b)=>a.s.ot-b.s.ot);const vis=rows.filter(r=>mode==='All'||r.L.mode===mode);
+ $('#tb').innerHTML=vis.map(({L,s})=>`<tr data-id="${esc(L.id)}" class="${sel===L?'sel':''}" tabindex="0"><td><b>${esc(L.name)}</b>${L.suez&&scen==='suez'?' <span class="pill p-late">via Cape</span>':''}</td><td>${L.mode}</td><td class="n">${s.n}</td><td class="n">${Math.round(s.ot*100)}%</td><td class="n">${s.transit.toFixed(1)} d</td><td class="n">${s.avg.toFixed(1)} h</td><td class="n">${money(s.cps)}</td><td><div class="bar">${s.c.map((x,i)=>`<i style="width:${x/s.n*100}%;background:${SC[i]}"></i>`).join('')}</div></td></tr>`).join('');
+ if(sel){const l=SHIPS.filter(s=>s.L===sel).sort((a,b)=>tot(b)-tot(a)),s=laneStats(sel);
+  $('#detail').innerHTML=`<div class="detail"><div class="row"><div><h3>${esc(sel.name)}</h3><span style="color:var(--mut);font-size:14px">${sel.mode} · ${s.n} shipments · ${Math.round(s.ot*100)}% on time · ${Math.round(path(l[0]||{L:sel,route:'base'}).km).toLocaleString('en-US')} km</span></div><button type="button" id="unsel">Show all lanes</button></div>
+  <div class="scroll"><table class="stack"><thead><tr><th>Shipment</th><th>Cargo</th><th class="n">Progress</th><th class="n">Arrives in</th><th class="n">Delay</th><th>Status</th></tr></thead><tbody>${l.map(x=>`<tr><td>${x.id}</td><td>${esc(x.cargo)}${x.route==='cape'?' · via Cape':''}</td><td class="n">${Math.round(x.d/path(x).km*100)}%</td><td class="n">${eta(x).toFixed(1)} d</td><td class="n">${Math.round(tot(x))} h</td><td><span class="pill ${PC[st(tot(x))]}">${SN[st(tot(x))]}</span></td></tr>`).join('')}</tbody></table></div></div>`;
+  $('#unsel').onclick=()=>select(null)}else $('#detail').innerHTML='';
+ const sc=SCN.find(x=>x.id===scen),cr=SHIPS.filter(s=>s.route==='cape'),cd=cr.length?Math.round(cr.reduce((a,s)=>a+s.extra,0)/cr.length/24):0;
+ $('#impact').innerHTML=sc?`<div class="impact"><b>Impact</b> · ${Math.round(K.ot*100)}% on time (normally ${Math.round(B.ot*100)}%), average delay ${K.avg.toFixed(1)} h.<ul>${({suez:[`Book Cape routings now and tell customers: about +${cd} days.`,'Move urgent SKUs on Shenzhen → Frankfurt air.'],strike:['Divert boxes not yet in the North Sea to Antwerp.','Hold Milan road pickups until berths clear.'],typhoon:['Re-plan factory pickups for 2 days later.','Warn US and EU customers of a 1.5-day slip.']})[sc.id].map(t=>`<li>${t}</li>`).join('')}</ul><button class="clr" id="clr" type="button">Clear scenario</button></div>`:'';
+ if($('#clr'))$('#clr').onclick=()=>runScen(null);
+ $('#simt').textContent=new Date(simT).toLocaleString([], {weekday:'short',hour:'2-digit',minute:'2-digit'})}
+
+/* ---------- controls ---------- */
+$('#modes').innerHTML=['All','Sea','Air','Road'].map(m=>`<button type="button" aria-pressed="${m===mode}" data-m="${m}">${m}</button>`).join('');
+$('#modes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;mode=b.dataset.m;$('#modes').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));if(sel&&mode!=='All'&&sel.mode!==mode)sel=null;styleLanes();render()});
+$('#scn').innerHTML=SCN.map(s=>`<button type="button" aria-pressed="false" data-s="${s.id}"><i></i><span><b>${s.t}</b><span>${s.d}</span></span></button>`).join('');
+$('#scn').addEventListener('click',e=>{const b=e.target.closest('button');if(b)runScen(scen===b.dataset.s?null:b.dataset.s)});
+function runScen(id){applyScen(id);$('#scn').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===id));drawLanes();drawHot();
+ if(hotLabel){hotLabel.e.remove();LB.splice(LB.indexOf(hotLabel),1);hotLabel=null}
+ const s=SCN.find(x=>x.id===id);if(s){hotLabel=addLabel(s.lab,v3(s.at[0],s.at[1],1.03),'hot');focus(s.at[0],s.at[1]+ (id==='suez'?15:0));feed(`Scenario started: ${s.t.toLowerCase()}`,2)}else feed('Scenario cleared, back to normal operations',0);render()}
+function select(L){sel=L;styleLanes();render();if(L){const p=L.paths[scen==='suez'&&L.suez?'cape':'base'],m=p.pts[Math.floor(p.pts.length/2)].clone().normalize();focus(Math.asin(m.y)/D2R,Math.atan2(m.x,m.z)/D2R);tzoom=Math.min(tzoom,3.1)}}
+$('#tb').addEventListener('click',e=>{const tr=e.target.closest('tr[data-id]');if(!tr)return;const L=LANES.find(x=>x.id===tr.dataset.id);select(sel===L?null:L);if(sel)host.scrollIntoView({behavior:RM?'auto':'smooth',block:'center'})});
+$('#tb').addEventListener('keydown',e=>{if(e.key==='Enter'){const tr=e.target.closest('tr[data-id]');if(tr)tr.click()}});
+new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document.body,{childList:true,subtree:true});
+
+/* ---------- CSV ---------- */
+$('#codes').textContent=Object.keys(PORTS).map(k=>k+' '+PORTS[k][0]).join(', ');
+function loadCSV(txt){const lines=txt.trim().split(/\r?\n/).filter(Boolean);if(lines.length<2)return'Paste a header row and at least one shipment.';
+ const sp=l=>l.split(',').map(x=>x.trim().replace(/^"|"$/g,''));const h=sp(lines[0]).map(x=>x.toLowerCase());const need=['id','origin','destination','mode'];const miss=need.filter(c=>!h.includes(c));if(miss.length)return'Missing columns: '+miss.join(', ');
+ const ix=c=>h.indexOf(c),defs={},rows=[];let bad=0;
+ for(const l of lines.slice(1,801)){const c=sp(l),o=(c[ix('origin')]||'').toUpperCase(),d=(c[ix('destination')]||'').toUpperCase();let m=(c[ix('mode')]||'Sea');m=m[0].toUpperCase()+m.slice(1).toLowerCase();
+  if(!PORTS[o]||!PORTS[d]||o===d||!SPEED[m]){bad++;continue}const k=o+'-'+d+'-'+m;defs[k]=defs[k]||{id:k,from:o,to:d,mode:m,pts:[o,d],rate:m==='Air'?3:1500,n:0};defs[k].n++;
+  rows.push({k,id:String(c[ix('id')]||'').slice(0,24),p:Math.max(0,Math.min(.99,parseFloat(c[ix('progress')])||0)),dl:Math.max(0,parseFloat(c[ix('delay_hours')])||0),cost:parseFloat(c[ix('cost')])||0})}
+ if(!rows.length)return'No valid rows. Check the port codes and mode.';
+ const keys=Object.keys(defs);sel=null;laneSetup(keys.map(k=>defs[k]));scen=null;
+ SHIPS=rows.map(r=>{const L=LANES[keys.indexOf(r.k)],s=newShip(L,0);s.id=r.id||s.id;s.d=r.p*L.paths.base.km;s.delay=r.dl;if(r.cost){s.cost=r.cost;s.units=1;s.xcost=0}return s});
+ drawShips();runScen(null);return`Loaded ${rows.length} shipments on ${keys.length} lanes`+(bad?`; skipped ${bad} rows with unknown ports or modes.`:'.')}
+$('#load').onclick=()=>$('#csvMsg').textContent=loadCSV($('#paste').value);
+$('#restore').onclick=()=>{sd=5;sel=null;laneSetup(SAMPLE);shipsSetup();drawShips();runScen(null);$('#csvMsg').textContent='Sample network restored.'};
+
+/* ---------- start ---------- */
+laneSetup(SAMPLE);shipsSetup();drawLanes();drawShips();
+for(let i=0;i<5;i++)tick();feed('Control tower connected: '+SHIPS.length+' shipments on '+LANES.length+' lanes',0);
+render();frame();setInterval(render,1000);setInterval(tick,2600);
+}
+</script>
+<!-- datadive-back -->
+<a href="/dashboards" id="dd-back" style="position:fixed;left:14px;bottom:14px;z-index:2147483000;display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:999px;background:rgba(10,14,25,.82);color:#fff;font:600 13px/1 Inter,system-ui,-apple-system,Segoe UI,sans-serif;text-decoration:none;border:1px solid rgba(255,255,255,.18);box-shadow:0 8px 24px rgba(0,0,0,.35);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)">&larr; All dashboards <span style="opacity:.6;font-weight:500">· Datadive</span></a>
+<!-- /datadive-back -->
+</body>
+</html>

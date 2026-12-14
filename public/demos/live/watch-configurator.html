@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meridian 01 — build your watch</title>
+<meta name="claude:search" content="A 3D watch store and product configurator: pick case metal, dial colour, strap and size, engrave the caseback, explode the watch into its parts, then add it to a bag and check out. Built with Three.js with studio reflections and hands that show the viewer's local time. Similar to luxury watch customizers and 3D e-commerce product pages.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: quiet luxury retail, precise and calm
+   IDEA: a watchmaker's display case where the product is assembled in front of you
+   PICTURE: a graphite studio stage with a reflective 3D watch telling the visitor's real time
+   COLOUR+TYPE: white and ink, graphite stage, chronograph-red accent; Instrument Serif + Inter
+   LAYOUT: nav, stage + build panel, exploded-parts band, signature builds, specs, bag drawer */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1013);--ink:light-dark(#121316,#ecebe8);--mut:light-dark(#5d6068,#a3a5ab);--line:light-dark(#e3e3e6,#2a2c31);--soft:light-dark(#f4f4f5,#17181c);--red:#d6352b;--btn:light-dark(#121316,#ecebe8);--btnt:light-dark(#ffffff,#121316)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.serif{font-family:"Instrument Serif",Georgia,serif;font-weight:400;letter-spacing:-.005em}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.scroll{overflow-x:auto}html{scroll-padding-top:72px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+nav{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;gap:22px;padding:12px max(5vw,16px);max-width:none}
+.brand{font:28px/1 "Instrument Serif",serif}.links{display:flex;gap:18px;font-size:14px;color:var(--mut)}.links a{color:inherit;text-decoration:none}
+@media(max-width:600px){.links{display:none}}
+.bagbtn{margin-left:auto;border:1px solid var(--line);background:none;border-radius:999px;padding:8px 16px;min-height:44px;font-size:14px;font-weight:500}
+.bagbtn b{display:inline-grid;place-items:center;min-width:22px;height:22px;border-radius:11px;background:var(--red);color:#fff;font-size:12px;margin-left:6px}
+</style>
+<nav><div class="wrap"><div class="brand">Meridian</div><div class="links"><a href="#build">Build</a><a href="#craft">Inside</a><a href="#builds">Signature builds</a><a href="#specs">Specs</a></div><button class="bagbtn" id="bagBtn" type="button">Bag<b id="bagN">0</b></button></div></nav>
+
+<style>
+.cfg{display:grid;grid-template-columns:minmax(0,1fr) 410px;min-height:calc(100vh - 69px)}
+@media(max-width:960px){.cfg{grid-template-columns:minmax(0,1fr);min-height:0}}
+.stage{position:relative;background:radial-gradient(circle at 50% 38%,#4a4d55 0,#24262b 38%,#121316 78%);min-height:560px;overflow:hidden;touch-action:pan-y;cursor:grab;outline:none}
+@media(max-width:960px){.stage{min-height:0;height:min(70vh,560px)}}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.time{position:absolute;left:18px;top:16px;color:#d8d9dd;font-size:13px;pointer-events:none}.time b{font-variant-numeric:tabular-nums;font-weight:600;color:#fff}
+.tools{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:6px;background:#00000059;backdrop-filter:blur(8px);padding:6px;border-radius:999px;border:1px solid #ffffff1f}
+.tools button{background:none;border:0;color:#eceef2;border-radius:999px;padding:0 14px;min-height:40px;font-size:14px;white-space:nowrap}
+.tools button[aria-pressed=true]{background:#fff;color:#121316}.tools .ic{width:40px;padding:0;font-size:20px}
+.hint{position:absolute;right:18px;top:16px;color:#a9abb2;font-size:12px;pointer-events:none}
+#tags{position:absolute;inset:0;pointer-events:none}
+.tag{position:absolute;left:0;top:0;font-size:12px;color:#fff;background:#121316cc;border:1px solid #ffffff30;border-radius:6px;padding:3px 8px;white-space:nowrap;opacity:0;transition:opacity .4s}.tag.on{opacity:1}
+.tag::before{content:"";position:absolute;left:50%;top:100%;width:1px;height:14px;background:#ffffff70}
+</style>
+<main id="build" class="cfg">
+<div class="stage" id="stage" tabindex="0" aria-label="3D watch preview. Drag or use arrow keys to rotate.">
+ <canvas id="cv"></canvas><div id="tags"></div>
+ <div class="time">Hands show your local time · <b id="clock">--:--:--</b></div><div class="hint">Drag to rotate</div>
+ <div class="tools"><button type="button" id="flip" aria-pressed="false">Turn over</button><button type="button" id="explode" aria-pressed="false">Explode</button><button type="button" class="ic" id="zo" aria-label="Zoom out">−</button><button type="button" class="ic" id="zi" aria-label="Zoom in">+</button></div>
+</div>
+
+<style>
+.panel{padding:clamp(22px,3vw,36px);display:flex;flex-direction:column;gap:18px;border-left:1px solid var(--line)}
+@media(max-width:960px){.panel{border-left:0}}
+.panel h1{font-size:clamp(36px,4vw,48px);line-height:1.02;margin:0}.sub{color:var(--mut);margin:4px 0 0;font-size:15px}
+.price{display:flex;align-items:baseline;gap:10px}.price b{font:40px/1 "Instrument Serif",serif}.price span{font-size:13px;color:var(--mut)}
+.grp h3{font:600 13px Inter,sans-serif;margin:0 0 8px;display:flex;gap:6px}.grp h3 span{font-weight:400;color:var(--mut)}
+.sw{display:flex;gap:10px;flex-wrap:wrap}
+.sw button{width:46px;height:46px;border-radius:50%;border:2px solid transparent;padding:3px;background:none}
+.sw button i{display:block;width:100%;height:100%;border-radius:50%;box-shadow:inset 0 -3px 6px #0004,inset 0 2px 4px #fff6}
+.sw button[aria-pressed=true]{border-color:var(--ink)}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:10px;padding:3px}
+.seg button{border:0;background:none;border-radius:8px;min-height:40px;font-size:14px}.seg button[aria-pressed=true]{background:var(--btn);color:var(--btnt)}
+.eng{display:flex;gap:8px;align-items:center}.eng input{flex:1;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:11px 12px;background:var(--bg);font-family:"Instrument Serif",serif;font-style:italic;font-size:19px}
+.eng small{color:var(--mut);font-size:13px;white-space:nowrap}
+.add{background:var(--btn);color:var(--btnt);border:0;border-radius:12px;min-height:54px;font-weight:600;font-size:16px}
+.add:active{transform:scale(.99)}
+.perks{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mut)}.demo{font-size:12px;color:var(--mut);border-top:1px solid var(--line);padding-top:12px}
+</style>
+<section class="panel" aria-label="Build options">
+ <div><h1>Build your Meridian 01</h1><p class="sub">Automatic movement · sapphire crystal · 100 m</p></div>
+ <div class="price"><b id="price">$420</b><span id="priceNote">Ships in 5–7 days</span></div>
+ <div class="grp"><h3>Case <span id="lcase"></span></h3><div class="sw" id="scase" role="group" aria-label="Case"></div></div>
+ <div class="grp"><h3>Dial <span id="ldial"></span></h3><div class="sw" id="sdial" role="group" aria-label="Dial"></div></div>
+ <div class="grp"><h3>Strap <span id="lstrap"></span></h3><div class="sw" id="sstrap" role="group" aria-label="Strap"></div></div>
+ <div class="grp"><h3>Size</h3><div class="seg" id="ssize" role="group" aria-label="Size"></div></div>
+ <div class="grp"><h3>Caseback engraving <span>+$25</span></h3><div class="eng"><input id="engr" maxlength="18" placeholder="Your words here" aria-label="Engraving text"><small id="engN">0/18</small></div></div>
+ <button class="add" id="add" type="button">Add to bag · <span id="price2">$420</span></button>
+ <div class="perks"><span>Free shipping</span><span>30-day returns</span><span>2-year warranty</span></div>
+ <div class="demo">Meridian is a fictional brand. This is a demo store by Datadive Studio; nothing is charged.</div>
+</section>
+</main>
+
+<style>
+.craft .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:clamp(24px,4vw,64px);align-items:start}
+@media(max-width:860px){.craft .wrap{grid-template-columns:minmax(0,1fr)}}
+.sec h2{font-size:clamp(34px,4vw,50px);line-height:1.04;margin:0 0 12px;text-wrap:balance}.sec p.lead{color:var(--mut);margin:0 0 18px;max-width:52ch}
+.ghost{border:1px solid var(--ink);background:none;border-radius:999px;min-height:46px;padding:0 20px;font-weight:600}
+.parts{list-style:none;margin:0;padding:0;counter-reset:p}
+.parts li{display:grid;grid-template-columns:150px minmax(0,1fr);gap:16px;padding:14px 0;border-top:1px solid var(--line)}
+@media(max-width:520px){.parts li{grid-template-columns:minmax(0,1fr);gap:2px}}
+.parts b{font-weight:600}.parts span{color:var(--mut)}
+</style>
+<section class="band sec craft" id="craft"><div class="wrap">
+ <div><h2>Seven parts, one heartbeat</h2><p class="lead">Explode the watch to see how it goes together, from the domed sapphire crystal down to the engraved caseback.</p><button class="ghost" id="explode2" type="button">Explode the watch</button></div>
+ <ul class="parts">
+  <li><b>Sapphire crystal</b><span>Domed, anti-reflective inside, scratch resistant.</span></li>
+  <li><b>Bezel</b><span>Polished ring, matched to the case finish.</span></li>
+  <li><b>Hands</b><span>Hour and minute in the case metal; red sweep seconds.</span></li>
+  <li><b>Dial</b><span>Sunburst finish with applied indices and a date window.</span></li>
+  <li><b>Case and crown</b><span>38 or 41 mm, screw-down crown, curved lugs.</span></li>
+  <li><b>Caseback</b><span>Engraved with your words, up to 18 characters.</span></li>
+  <li><b>Strap</b><span>Leather, rubber or a bracelet that matches the case.</span></li>
+ </ul>
+</div></section>
+
+<style>
+.builds{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+@media(max-width:960px){.builds{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:460px){.builds{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--soft);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+.card .img{aspect-ratio:1;background:radial-gradient(circle at 50% 40%,#4a4d55,#1a1b1f 75%);display:grid;place-items:center}
+.card .img img{width:100%;height:100%;object-fit:cover;display:block}
+.card .img em{color:#9a9ca3;font-size:13px}
+.card div.t{padding:14px 16px 16px;display:flex;flex-direction:column;gap:4px;flex:1}
+.card h3{font-size:26px;margin:0;line-height:1.1}.card p{margin:0;color:var(--mut);font-size:14px}
+.card .row{display:flex;align-items:center;justify-content:space-between;margin-top:auto;padding-top:10px}
+.card .row b{font-weight:600}.card button{border:1px solid var(--line);background:var(--bg);border-radius:999px;min-height:40px;padding:0 14px;font-size:14px}
+</style>
+<section class="band sec" id="builds" style="padding-top:0"><div class="wrap">
+ <h2>Signature builds</h2><p class="lead">Four combinations our studio likes. Load one, then make it yours.</p>
+ <div class="builds" id="cards"></div>
+</div></section>
+
+<style>
+.specs{width:100%;border-collapse:collapse;max-width:820px}.specs td{padding:13px 0;border-top:1px solid var(--line)}.specs td:first-child{color:var(--mut);width:45%}
+footer{border-top:1px solid var(--line);padding:22px max(5vw,16px);font-size:13px;color:var(--mut);display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
+footer a{color:var(--ink)}
+</style>
+<section class="band sec" id="specs" style="padding-top:0"><div class="wrap">
+ <h2>Specifications</h2>
+ <table class="specs"><tbody id="spec"></tbody></table>
+</div></section>
+<footer><span>Meridian is a fictional brand created for this demo. Product details and policies are illustrative.</span><span>Demo store by Datadive Studio · <a href="mailto:datadive010@gmail.com">datadive010@gmail.com</a> (datadive010@gmail.com)</span></footer>
+
+<style>
+.shade{position:fixed;inset:0;background:#0007;opacity:0;pointer-events:none;transition:opacity .3s;z-index:40}.shade.on{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(440px,100%);background:var(--bg);z-index:41;transform:translateX(102%);transition:transform .35s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column;box-shadow:-20px 0 60px #0003}
+.drawer.on{transform:none}
+.dh{display:flex;align-items:center;justify-content:space-between;padding:18px 20px;border-bottom:1px solid var(--line)}.dh h2{margin:0;font-size:30px}
+.x{border:0;background:var(--soft);width:44px;height:44px;border-radius:50%;font-size:20px}
+.db{flex:1;overflow:auto;padding:8px 20px}.df{padding:16px 20px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
+.it{display:grid;grid-template-columns:84px minmax(0,1fr) auto;gap:12px;padding:14px 0;border-bottom:1px solid var(--line);align-items:start}
+.it img{width:84px;height:84px;border-radius:10px;background:#1a1b1f;object-fit:cover}
+.it h4{margin:0;font-size:15px;font-weight:600}.it p{margin:2px 0 0;font-size:13px;color:var(--mut)}.it .p{font-weight:600;white-space:nowrap}
+.qty{display:flex;align-items:center;gap:4px;margin-top:8px}.qty button:not(.rm){width:32px;height:32px;border:1px solid var(--line);background:none;border-radius:8px}.qty span{min-width:24px;text-align:center}
+.rm{border:0;background:none;color:var(--mut);font-size:13px;text-decoration:underline;margin-left:8px;min-height:32px}
+.sum{display:flex;justify-content:space-between;font-size:15px}.sum.t{font-size:18px;font-weight:600}
+.empty{text-align:center;color:var(--mut);padding:50px 10px}
+.form{display:grid;gap:12px;padding:14px 0}.form label{display:grid;gap:4px;font-size:13px;font-weight:500}
+.form input{font-size:16px;border:1px solid var(--line);border-radius:10px;padding:11px 12px;background:var(--bg)}.form .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.err{color:var(--red);font-size:13px;min-height:18px}
+.done{text-align:center;padding:30px 6px}.done h3{font-size:36px;margin:10px 0 6px}.done .seal{width:76px;height:76px;border-radius:50%;margin:0 auto;display:grid;place-items:center;background:var(--soft);font:34px "Instrument Serif",serif}
+</style>
+<div class="shade" id="shade"></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="dTitle" aria-hidden="true">
+ <div class="dh"><h2 id="dTitle">Your bag</h2><button class="x" id="dClose" type="button" aria-label="Close bag">×</button></div>
+ <div class="db" id="dBody"></div><div class="df" id="dFoot"></div>
+</aside>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const OPT={
+ case:[{id:'steel',name:'Polished steel',c:'#c9ccd1',m:1,r:.18,cc:0,p:0},{id:'gold',name:'Yellow gold PVD',c:'#d9a95c',m:1,r:.22,cc:0,p:180},{id:'ceramic',name:'Black ceramic',c:'#1d1e22',m:.1,r:.14,cc:1,p:120},{id:'titanium',name:'Brushed titanium',c:'#8e9297',m:1,r:.4,cc:0,p:90}],
+ dial:[{id:'midnight',name:'Midnight blue',c:'#13285c'},{id:'ice',name:'Ice white',c:'#e7e9ed'},{id:'slate',name:'Slate grey',c:'#2b2f35'},{id:'sand',name:'Desert sand',c:'#cdb48c'},{id:'oxblood',name:'Oxblood',c:'#5f1717'}],
+ strap:[{id:'bracelet',name:'Matching bracelet',p:60},{id:'tan',name:'Tan leather',c:'#8a5a36',p:0},{id:'black',name:'Black leather',c:'#211e1c',p:0},{id:'rubber',name:'Black rubber',c:'#16171a',p:20}],
+ size:[{id:'38',name:'38 mm',s:.93,p:0},{id:'41',name:'41 mm',s:1,p:20}]};
+const BASE=400;
+const PRE=[{n:'Midnight Steel',d:'Polished steel, midnight dial, bracelet',c:{case:'steel',dial:'midnight',strap:'bracelet',size:'41',engr:''}},
+ {n:'Desert Gold',d:'Gold PVD, sand dial, tan leather',c:{case:'gold',dial:'sand',strap:'tan',size:'38',engr:''}},
+ {n:'Noir Ceramic',d:'Black ceramic, slate dial, rubber',c:{case:'ceramic',dial:'slate',strap:'rubber',size:'41',engr:''}},
+ {n:'Polar Titanium',d:'Titanium, ice dial, black leather',c:{case:'titanium',dial:'ice',strap:'black',size:'41',engr:''}}];
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let cfg=Object.assign({case:'steel',dial:'midnight',strap:'bracelet',size:'41',engr:''},store.get('meridian-cfg',{}));
+const get=(k,c=cfg)=>OPT[k].find(o=>o.id===c[k])||OPT[k][0];
+const price=c=>BASE+get('case',c).p+get('strap',c).p+get('size',c).p+(c.engr?25:0);
+const usd=v=>'$'+v.toLocaleString('en-US');
+const describe=c=>`${get('case',c).name} · ${get('dial',c).name} · ${get('strap',c).name}`;
+
+/* ---------- textures ---------- */
+const col=h=>new THREE.Color(h);
+const lum=h=>{const c=col(h);return .2126*c.r+.7152*c.g+.0722*c.b};
+const shade=(h,a)=>'#'+col(h).lerp(col(a>0?'#ffffff':'#000000'),Math.abs(a)).getHexString();
+const mkTex=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=8;return{c,x:c.getContext('2d'),t}};
+const dialT=mkTex(1024,1024),backT=mkTex(1024,1024),strapT=mkTex(256,1024);
+function drawDial(c=cfg){const {x}=dialT,S=1024,h=S/2,d=get('dial',c),cs=get('case',c),L=lum(d.c);
+ const g=x.createRadialGradient(h,h*.82,10,h,h,h);g.addColorStop(0,shade(d.c,.22));g.addColorStop(.72,d.c);g.addColorStop(1,shade(d.c,-.4));x.fillStyle=g;x.fillRect(0,0,S,S);
+ x.save();x.translate(h,h);for(let i=0;i<240;i++){x.rotate(Math.PI/120);x.fillStyle=i%2?'rgba(255,255,255,.04)':'rgba(0,0,0,.05)';x.beginPath();x.moveTo(0,0);x.lineTo(h,-6);x.lineTo(h,6);x.fill()}
+ const sub=L>.5?'rgba(25,27,32,.7)':'rgba(238,240,244,.7)',ink=L>.5?'#1b1d22':'#f2f3f5';
+ for(let i=0;i<60;i++){x.save();x.rotate(i*Math.PI/30);x.fillStyle=sub;const b=i%5===0;x.fillRect(b?-3:-1.5,-h+18,b?6:3,b?24:14);x.restore()}
+ const metal=cs.id==='ceramic'?'#dfe1e6':cs.c;
+ for(let i=0;i<12;i++){if(i===3)continue;x.save();x.rotate(i*Math.PI/6);const ln=i%3===0?118:92,y=-h+64;
+  const bar=(ox,w)=>{const mg=x.createLinearGradient(ox-w/2,0,ox+w/2,0);mg.addColorStop(0,shade(metal,-.35));mg.addColorStop(.5,shade(metal,.35));mg.addColorStop(1,shade(metal,-.2));x.fillStyle=mg;x.fillRect(ox-w/2,y,w,ln);x.fillStyle='rgba(235,240,225,.9)';x.fillRect(ox-w/4,y+10,w/2,ln-20)};
+  if(i===0){bar(-17,24);bar(17,24)}else bar(0,i%3===0?30:22);x.restore()}
+ x.restore();
+ x.fillStyle='#f6f6f4';x.fillRect(h+300,h-34,74,68);x.strokeStyle=shade(metal,-.2);x.lineWidth=5;x.strokeRect(h+300,h-34,74,68);
+ x.fillStyle='#1b1d22';x.font='600 46px Inter,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(String(new Date().getDate()),h+337,h+2);
+ x.fillStyle=ink;x.font='italic 84px "Instrument Serif",Georgia,serif';x.fillText('Meridian',h,h-205);
+ x.fillStyle=sub;x.font='500 28px Inter,sans-serif';if('letterSpacing' in x)x.letterSpacing='8px';x.fillText('AUTOMATIC',h,h+205);x.font='500 22px Inter,sans-serif';x.fillText('100 M · SAPPHIRE',h,h+245);if('letterSpacing' in x)x.letterSpacing='0px';
+ dialT.t.needsUpdate=true}
+function drawBack(c=cfg){const {x}=backT,S=1024,h=S/2;x.fillStyle='#b9bcc2';x.fillRect(0,0,S,S);
+ for(let r=0;r<h;r+=3){x.strokeStyle=r%6?'rgba(255,255,255,.08)':'rgba(0,0,0,.07)';x.lineWidth=2;x.beginPath();x.arc(h,h,r,0,7);x.stroke()}
+ x.strokeStyle='rgba(0,0,0,.35)';x.lineWidth=4;x.beginPath();x.arc(h,h,h-90,0,7);x.stroke();
+ const ring='MERIDIAN 01 · AUTOMATIC · SAPPHIRE CRYSTAL · WATER RESISTANT 100 M · STAINLESS · ';x.font='600 30px Inter,sans-serif';x.textAlign='center';x.textBaseline='middle';
+ for(let i=0;i<ring.length;i++){const a=i/ring.length*Math.PI*2-Math.PI/2;x.save();x.translate(h+Math.cos(a)*(h-50),h+Math.sin(a)*(h-50));x.rotate(a+Math.PI/2);x.fillStyle='rgba(255,255,255,.5)';x.fillText(ring[i],1,1);x.fillStyle='rgba(30,32,36,.75)';x.fillText(ring[i],0,0);x.restore()}
+ const t=c.engr.trim();x.font=t?'italic '+(t.length>12?86:112)+'px "Instrument Serif",Georgia,serif':'italic 70px "Instrument Serif",Georgia,serif';
+ const txt=t||'No. 0001';x.fillStyle='rgba(255,255,255,.55)';x.fillText(txt,h+2,h+3);x.fillStyle='rgba(28,30,34,.85)';x.fillText(txt,h,h);
+ backT.t.needsUpdate=true}
+function drawStrap(c=cfg){const s=get('strap',c),{x}=strapT,W=256,H=1024;
+ if(s.id==='bracelet'){x.fillStyle='#d9dbde';x.fillRect(0,0,W,H);for(let y=0;y<H;y+=128){x.fillStyle='#bfc2c7';x.fillRect(0,y,78,124);x.fillRect(178,y,78,124);x.fillStyle='#eeeff1';x.fillRect(82,y+64,92,124);x.fillStyle='#55585e';x.fillRect(0,y,78,4);x.fillRect(178,y,78,4);x.fillRect(82,y+62,92,4)}
+  x.fillStyle='#6a6d73';x.fillRect(78,0,4,H);x.fillRect(174,0,4,H);strapT.t.repeat.set(1,4)}
+ else{x.fillStyle=s.c;x.fillRect(0,0,W,H);for(let i=0;i<5000;i++){x.fillStyle=Math.random()<.5?'rgba(255,255,255,.035)':'rgba(0,0,0,.06)';x.fillRect(Math.random()*W,Math.random()*H,2,2)}
+  if(s.id==='rubber'){for(let y=0;y<H;y+=48){x.fillStyle='rgba(255,255,255,.06)';x.fillRect(30,y,196,6)}}
+  else{x.strokeStyle=shade(s.c,.45);x.lineWidth=4;x.setLineDash([14,10]);[22,234].forEach(px=>{x.beginPath();x.moveTo(px,0);x.lineTo(px,H);x.stroke()});x.setLineDash([])}
+  strapT.t.repeat.set(1,1)}
+ strapT.t.wrapS=strapT.t.wrapT=THREE.RepeatWrapping;strapT.t.needsUpdate=true}
+
+/* ---------- renderer + studio light ---------- */
+const stage=$('#stage'),cv=$('#cv'),tags=$('#tags');
+const R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});R.setPixelRatio(Math.min(2,devicePixelRatio));
+R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.05;
+const scene=new THREE.Scene();
+{const s=new THREE.Scene();s.add(new THREE.Mesh(new THREE.BoxGeometry(40,40,40),new THREE.MeshBasicMaterial({color:0x1a1b1f,side:THREE.BackSide})));
+ const box=(w,h,x,y,z,i)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:new THREE.Color(i,i,i),side:THREE.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);s.add(m)};
+ box(16,4,0,14,3,4.5);box(4,14,-14,2,7,3.2);box(4,12,14,0,-4,2.4);box(12,3,0,-10,12,.7);box(7,5,3,4,16,1.6);box(3,3,-6,-3,15,1.2);
+ const pm=new THREE.PMREMGenerator(R);scene.environment=pm.fromScene(s,.03).texture;pm.dispose()}
+const key=new THREE.DirectionalLight(0xffffff,1.1);key.position.set(4,7,9);scene.add(key);
+const cam=new THREE.PerspectiveCamera(28,1,.1,100);
+
+/* ---------- the watch ---------- */
+const M={case:new THREE.MeshPhysicalMaterial({color:'#c9ccd1',metalness:1,roughness:.18,side:THREE.DoubleSide}),
+ dial:new THREE.MeshStandardMaterial({map:dialT.t,roughness:.38,metalness:.25}),
+ hand:new THREE.MeshStandardMaterial({color:'#e6e8ec',metalness:1,roughness:.16}),
+ sec:new THREE.MeshStandardMaterial({color:'#d6352b',metalness:.2,roughness:.35}),
+ glass:new THREE.MeshPhysicalMaterial({color:'#ffffff',metalness:0,roughness:0,transparent:true,opacity:.12,clearcoat:1,clearcoatRoughness:0,envMapIntensity:2.2,depthWrite:false}),
+ back:new THREE.MeshStandardMaterial({map:backT.t,metalness:1,roughness:.32,color:'#d0d3d8'}),
+ strap:new THREE.MeshPhysicalMaterial({map:strapT.t,roughness:.7,metalness:0,side:THREE.DoubleSide})};
+const root=new THREE.Group(),watch=new THREE.Group();root.add(watch);scene.add(root);
+const parts=[];const add=(o,ex,lab,ang,par=watch)=>{par.add(o);parts.push({o,b:o.position.clone(),e:new THREE.Vector3(...ex),lab,ang});return o};
+const caseG=new THREE.Group();
+{const pr=[[0,-.36],[1.5,-.36],[1.86,-.3],[2.03,-.15],[2.07,0],[2.03,.16],[1.95,.27],[1.82,.31],[1.73,.31],[1.73,.1]].map(p=>new THREE.Vector2(p[0],p[1]));
+ const lg=new THREE.LatheGeometry(pr,128);lg.rotateX(Math.PI/2);caseG.add(new THREE.Mesh(lg,M.case));
+ for(const sx of [-1,1])for(const sy of [-1,1]){const l=new THREE.Mesh(new THREE.BoxGeometry(.3,.8,.34),M.case);l.position.set(sx*.96,sy*2.02,-.06);l.rotation.x=sy*-.22;caseG.add(l)}
+ const crown=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,.3,28),M.case);crown.rotation.z=Math.PI/2;crown.position.set(2.24,0,0);caseG.add(crown)}
+add(caseG,[0,0,0],'Case and crown',[0,-2.5]);
+const bezel=new THREE.Group();{const t=new THREE.Mesh(new THREE.TorusGeometry(1.8,.1,20,128),M.case);t.position.z=.33;bezel.add(t);const rg=new THREE.Mesh(new THREE.RingGeometry(1.68,1.86,128),M.case);rg.position.z=.4;bezel.add(rg)}
+add(bezel,[0,0,2.7],'Bezel',[0,-1.95]);
+const dial=new THREE.Mesh(new THREE.CircleGeometry(1.67,128),M.dial);dial.position.z=.1;add(dial,[0,0,1.1],'Dial',[0,1.7]);
+const hg=(w,l,t,o)=>{const g=new THREE.BoxGeometry(w,l,t);g.translate(0,o,0);return g};
+const hH=new THREE.Mesh(hg(.13,1.0,.03,.36),M.hand);hH.position.z=.15;add(hH,[0,0,1.7],'Hands',[0,1.0]);
+const hM=new THREE.Mesh(hg(.09,1.5,.025,.6),M.hand);hM.position.z=.18;add(hM,[0,0,1.9]);
+const hS=new THREE.Group();{hS.add(new THREE.Mesh(hg(.03,1.78,.02,.6),M.sec));const cw=new THREE.Mesh(new THREE.CircleGeometry(.09,24),M.sec);cw.position.y=-.2;hS.add(cw);const cap=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.05,24),M.sec);cap.rotation.x=Math.PI/2;hS.add(cap)}
+hS.position.z=.21;add(hS,[0,0,2.1]);
+const glass=new THREE.Mesh(new THREE.CylinderGeometry(1.69,1.69,.06,96),M.glass);glass.rotation.x=Math.PI/2;glass.position.z=.44;glass.renderOrder=2;add(glass,[0,0,3.6],'Sapphire crystal',[0,1.75]);
+const back=new THREE.Mesh(new THREE.CircleGeometry(1.56,128),M.back);back.rotation.y=Math.PI;back.position.z=-.37;add(back,[0,0,-2.2],'Caseback',[0,1.6]);
+function strapGeo(len){const g=new THREE.BoxGeometry(1.62,len,.14,1,56,1);g.translate(0,len/2,0);const p=g.attributes.position,Rw=2.9;
+ for(let i=0;i<p.count;i++){const y=p.getY(i),z=p.getZ(i),a=y/Rw;p.setY(i,(Rw+z)*Math.sin(a));p.setZ(i,-Rw+(Rw+z)*Math.cos(a))}g.computeVertexNormals();return g}
+const sTop=new THREE.Mesh(strapGeo(4.6),M.strap);sTop.position.set(0,2.32,-.12);add(sTop,[0,1.5,0],'Strap',[0,0]);
+const sBot=new THREE.Mesh(strapGeo(5.4),M.strap);sBot.rotation.z=Math.PI;sBot.position.set(0,-2.32,-.12);add(sBot,[0,-1.5,0]);
+{const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d'),g=x.createRadialGradient(128,128,0,128,128,128);g.addColorStop(0,'rgba(0,0,0,.55)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,256,256);
+ const sh=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.y=-5.4;sh.scale.set(7,4,1);scene.add(sh)}
+
+/* material targets */
+const tgt={case:{},hand:col('#fff'),sec:col('#d6352b')};
+function applyCfg(instant){const cs=get('case'),dl=get('dial'),st=get('strap'),L=lum(dl.c);
+ tgt.case={c:col(cs.c),m:cs.m,r:cs.r,cc:cs.cc};
+ tgt.hand=col(L>.5?'#24262b':cs.id==='ceramic'?'#e3e5e9':cs.c);tgt.sec=col(dl.id==='oxblood'?'#f1f1ef':'#d6352b');
+ M.back.color.set(cs.id==='ceramic'?'#c9ccd1':cs.c);
+ if(st.id==='bracelet'){M.strap.metalness=1;M.strap.roughness=.24;M.strap.color.set(cs.id==='ceramic'?'#34363b':cs.c)}else{M.strap.metalness=0;M.strap.roughness=st.id==='rubber'?.85:.62;M.strap.color.set('#ffffff')}
+ drawDial();drawBack();drawStrap();watch.userData.s=get('size').s;
+ if(instant){M.case.color.copy(tgt.case.c);M.case.metalness=tgt.case.m;M.case.roughness=tgt.case.r;M.case.clearcoat=tgt.case.cc;M.hand.color.copy(tgt.hand);M.sec.color.copy(tgt.sec);watch.scale.setScalar(watch.userData.s)}}
+
+/* ---------- view state + interaction ---------- */
+let yaw=-.35,pitch=-.32,flip=0,ex=0,exT=0,dist=21,distT=21,drag=null,idle=0,strapK=1;
+const baseYaw=()=>(exT?1.15:-.35)+flip*Math.PI;
+stage.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,yaw,pitch,t:e.pointerType};stage.style.cursor='grabbing'});
+addEventListener('pointermove',e=>{if(!drag)return;yaw=drag.yaw+(e.clientX-drag.x)*.008;if(drag.t==='mouse')pitch=Math.max(-1.1,Math.min(.8,drag.pitch+(e.clientY-drag.y)*.005));idle=performance.now()});
+addEventListener('pointerup',()=>{drag=null;stage.style.cursor=''});addEventListener('pointercancel',()=>{drag=null});
+stage.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){yaw-=.25;idle=performance.now()}if(e.key==='ArrowRight'){yaw+=.25;idle=performance.now()}});
+const setFlip=v=>{flip=v;$('#flip').setAttribute('aria-pressed',v?'true':'false');idle=0};
+const setEx=v=>{exT=v?1:0;$('#explode').setAttribute('aria-pressed',v?'true':'false');idle=0;if(v)setFlip(0);tagEls.forEach(t=>t.e.classList.toggle('on',!!v))};
+$('#flip').onclick=()=>{if(exT)setEx(0);setFlip(flip?0:1)};
+$('#explode').onclick=()=>setEx(!exT);
+$('#explode2').onclick=()=>{setEx(1);$('#build').scrollIntoView({behavior:RM?'auto':'smooth'})};
+$('#zi').onclick=()=>distT=Math.max(10,distT-3);$('#zo').onclick=()=>distT=Math.min(24,distT+3);
+const tagEls=parts.filter(p=>p.lab).map(p=>{const e=document.createElement('div');e.className='tag';e.textContent=p.lab;tags.appendChild(e);return{e,p}});
+const ro=new ResizeObserver(()=>{const w=stage.clientWidth,h=stage.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()});ro.observe(stage);
+
+/* thumbnails: rendered with the same studio light, inside the frame so nothing flickers */
+const jobs=[];const snap=(c,size,cb,png)=>jobs.push({c,size,cb,png});
+function runJobs(){if(!jobs.length)return;const keep=cfg,ry=root.rotation.y,rx=root.rotation.x,py=root.position.y,ek=ex,sc=watch.scale.x;
+ while(jobs.length){const j=jobs.shift();cfg=j.c;applyCfg(true);ex=0;place();root.rotation.set(-.32,-.45,0);root.position.y=0;
+  R.setSize(j.size,j.size,false);cam.aspect=1;cam.position.set(0,.4,17);cam.lookAt(0,-.2,0);cam.updateProjectionMatrix();if(!j.png)R.setClearColor(0x26282d,1);R.render(scene,cam);j.cb(j.png?cv.toDataURL('image/png'):cv.toDataURL('image/jpeg',.85));R.setClearColor(0x000000,0)}
+ cfg=keep;applyCfg(true);ex=ek;root.rotation.set(rx,ry,0);root.position.y=py;watch.scale.setScalar(sc);
+ const w=stage.clientWidth,h=stage.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+const ease=k=>k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
+function place(){const e=ease(ex);for(const p of parts)p.o.position.copy(p.b).addScaledVector(p.e,e)}
+const vv=new THREE.Vector3();let lastSec=-1;
+function frame(){requestAnimationFrame(frame);runJobs();const t=performance.now()/1000;
+ const tc=tgt.case;if(tc.c){M.case.color.lerp(tc.c,.08);M.case.metalness+=(tc.m-M.case.metalness)*.08;M.case.roughness+=(tc.r-M.case.roughness)*.08;M.case.clearcoat+=(tc.cc-M.case.clearcoat)*.08}
+ M.hand.color.lerp(tgt.hand,.08);M.sec.color.lerp(tgt.sec,.08);
+ const s=watch.userData.s||1;watch.scale.setScalar(watch.scale.x+(s-watch.scale.x)*.08);
+ strapK=Math.min(1,strapK+.035);const sk=ease(strapK);sTop.scale.set(1,.4+.6*sk,1);sBot.scale.set(1,.4+.6*sk,1);
+ ex+=(exT-ex)*.06;place();
+ const now=new Date(),sec=now.getSeconds()+now.getMilliseconds()/1000,mn=now.getMinutes()+sec/60,hr=(now.getHours()%12)+mn/60;
+ hS.rotation.z=-sec/60*Math.PI*2;hM.rotation.z=-mn/60*Math.PI*2;hH.rotation.z=-hr/12*Math.PI*2;
+ if(now.getSeconds()!==lastSec){lastSec=now.getSeconds();$('#clock').textContent=now.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'})}
+ const free=!drag&&performance.now()-idle>3000;
+ if(free){const target=baseYaw()+(RM||exT?0:Math.sin(t*.35)*.35);let d=target-yaw;d=Math.atan2(Math.sin(d),Math.cos(d));yaw+=d*.03;pitch+=((exT?-.08:-.32)-pitch)*.03}
+ root.rotation.set(pitch,yaw,0);root.position.y=RM?0:Math.sin(t*.8)*.07;
+ const fit=cam.aspect<.85?.85/cam.aspect*.9:1;dist+=((distT+ex*3)*fit-dist)*.08;cam.position.set(0,.5,dist);cam.lookAt(0,-.15,0);
+ R.render(scene,cam);
+ if(ex>.02){const W=stage.clientWidth,H=stage.clientHeight;for(const {e,p} of tagEls){vv.set(p.ang[0],p.ang[1],0).add(p.o.position);if(p.o===sTop)vv.set(0,4.3,-1.6).add(p.e.clone().multiplyScalar(ease(ex)));
+  vv.applyMatrix4(watch.matrixWorld).project(cam);e.style.transform=`translate(${(vv.x*.5+.5)*W}px,${(-vv.y*.5+.5)*H}px) translate(-50%,calc(-100% - 14px))`}}}
+
+/* ---------- options UI ---------- */
+const swCol=(k,o)=>k==='strap'&&o.id==='bracelet'?`repeating-linear-gradient(90deg,${shade(get('case').c,-.2)} 0 6px,${shade(get('case').c,.25)} 6px 12px)`:`radial-gradient(circle at 35% 30%,${shade(o.c,.35)},${o.c} 60%,${shade(o.c,-.3)})`;
+function ui(){for(const k of ['case','dial','strap']){$('#s'+k).innerHTML=OPT[k].map(o=>`<button type="button" aria-pressed="${cfg[k]===o.id}" aria-label="${esc(o.name)}${o.p?' +$'+o.p:''}" title="${esc(o.name)}" data-k="${k}" data-v="${o.id}"><i style="background:${swCol(k,o)}"></i></button>`).join('');
+  const o=get(k);$('#l'+k).textContent='· '+o.name+(o.p?' +$'+o.p:'')}
+ $('#ssize').innerHTML=OPT.size.map(o=>`<button type="button" aria-pressed="${cfg.size===o.id}" data-k="size" data-v="${o.id}">${o.name}${o.p?' · +$'+o.p:''}</button>`).join('');
+ const p=usd(price(cfg));$('#price').textContent=p;$('#price2').textContent=p;
+ $('#spec').innerHTML=[['Case',`${get('case').name}, ${get('size').name} diameter, 11.2 mm thick`],['Dial',`${get('dial').name}, sunburst, applied indices, date at 3`],['Strap',get('strap').name],['Crystal','Domed sapphire, anti-reflective inside'],['Movement','Automatic, 42-hour power reserve'],['Water resistance','100 m'],['Caseback',cfg.engr?`Engraved: “${esc(cfg.engr)}”`:'Steel, ready to engrave']].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
+ store.set('meridian-cfg',cfg)}
+document.querySelector('.panel').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;const k=b.dataset.k;if(cfg[k]===b.dataset.v)return;
+ cfg={...cfg,[k]:b.dataset.v};if(k==='strap')strapK=0;if(exT&&k!=='strap')setEx(0);applyCfg(false);ui();idle=0});
+const eng=$('#engr');eng.value=cfg.engr;$('#engN').textContent=cfg.engr.length+'/18';let engT;
+eng.addEventListener('focus',()=>{if(exT)setEx(0);setFlip(1)});
+eng.addEventListener('input',()=>{cfg={...cfg,engr:eng.value.slice(0,18)};$('#engN').textContent=cfg.engr.length+'/18';drawBack();ui();clearTimeout(engT);engT=setTimeout(()=>{if(document.activeElement!==eng)setFlip(0)},2500)});
+eng.addEventListener('blur',()=>{clearTimeout(engT);engT=setTimeout(()=>setFlip(0),1600)});
+
+/* ---------- signature builds ---------- */
+$('#cards').innerHTML=PRE.map((p,i)=>`<article class="card"><div class="img" id="img${i}"><em>Rendering…</em></div><div class="t"><h3>${esc(p.n)}</h3><p>${esc(p.d)}</p><div class="row"><b>${usd(price(p.c))}</b><button type="button" data-i="${i}">Load this build</button></div></div></article>`).join('');
+$('#cards').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b)return;cfg={...PRE[+b.dataset.i].c,engr:cfg.engr};strapK=0;setEx(0);setFlip(0);eng.value=cfg.engr;applyCfg(false);ui();$('#build').scrollIntoView({behavior:RM?'auto':'smooth'})});
+
+/* ---------- bag + checkout ---------- */
+let bag=store.get('meridian-bag',[]),step='bag';
+const drawer=$('#drawer'),shadeEl=$('#shade');let lastFocus=null;
+function openBag(s){step=s||'bag';renderBag();drawer.classList.add('on');shadeEl.classList.add('on');drawer.setAttribute('aria-hidden','false');lastFocus=document.activeElement;setTimeout(()=>$('#dClose').focus(),50)}
+function closeBag(){drawer.classList.remove('on');shadeEl.classList.remove('on');drawer.setAttribute('aria-hidden','true');if(lastFocus)lastFocus.focus()}
+$('#bagBtn').onclick=()=>openBag();$('#dClose').onclick=closeBag;shadeEl.onclick=closeBag;addEventListener('keydown',e=>{if(e.key==='Escape'&&drawer.classList.contains('on'))closeBag()});
+const total=()=>bag.reduce((a,i)=>a+price(i.c)*i.q,0);
+function renderBag(){store.set('meridian-bag',bag);$('#bagN').textContent=bag.reduce((a,i)=>a+i.q,0);const B=$('#dBody'),F=$('#dFoot');
+ if(step==='done'){$('#dTitle').textContent='Thank you';return}
+ if(!bag.length){$('#dTitle').textContent='Your bag';B.innerHTML='<div class="empty"><p class="serif" style="font-size:28px;color:var(--ink);margin:0">Your bag is empty</p><p>Build a watch and add it here.</p></div>';F.innerHTML='';return}
+ if(step==='bag'){$('#dTitle').textContent='Your bag';
+  B.innerHTML=bag.map((it,i)=>`<div class="it"><img alt="" src="${it.img&&it.img.startsWith('data:image/')?it.img:''}"><div><h4>Meridian 01 · ${esc(get('size',it.c).name)}</h4><p>${esc(describe(it.c))}</p>${it.c.engr?`<p>Engraved: “${esc(it.c.engr)}”</p>`:''}<div class="qty"><button type="button" data-a="-" data-i="${i}" aria-label="One less">−</button><span>${it.q}</span><button type="button" data-a="+" data-i="${i}" aria-label="One more">+</button><button class="rm" type="button" data-a="x" data-i="${i}">Remove</button></div></div><div class="p">${usd(price(it.c)*it.q)}</div></div>`).join('');
+  F.innerHTML=`<div class="sum"><span>Subtotal</span><span>${usd(total())}</span></div><div class="sum"><span>Shipping</span><span>Free</span></div><div class="sum t"><span>Total</span><span>${usd(total())}</span></div><button class="add" type="button" id="toCheck">Checkout</button>`;
+  $('#toCheck').onclick=()=>{step='details';renderBag()}}
+ else{$('#dTitle').textContent='Delivery details';const f=store.get('meridian-form',{});
+  B.innerHTML=`<form class="form" id="cf" novalidate><label>Full name<input name="name" autocomplete="name" required></label><label>Email<input name="email" type="email" autocomplete="email" required></label><label>Address<input name="addr" autocomplete="street-address" required></label><div class="two"><label>City<input name="city" autocomplete="address-level2" required></label><label>Country<input name="country" autocomplete="country-name" required></label></div><p style="margin:0;font-size:13px;color:var(--mut)">Demo store: no card is needed and nothing is charged.</p><div class="err" id="cerr"></div></form>`;
+  for(const k in f){const el=B.querySelector(`[name="${k}"]`);if(el)el.value=f[k]}
+  F.innerHTML=`<div class="sum t"><span>Total</span><span>${usd(total())}</span></div><button class="add" type="submit" form="cf">Place demo order</button><button class="ghost" type="button" id="back">Back to bag</button>`;
+  $('#back').onclick=()=>{step='bag';renderBag()};
+  $('#cf').addEventListener('input',e=>{const d=Object.fromEntries(new FormData(e.currentTarget));store.set('meridian-form',d)});
+  $('#cf').addEventListener('submit',e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.currentTarget));const miss=['name','email','addr','city','country'].filter(k=>!String(d[k]||'').trim());
+   if(miss.length){$('#cerr').textContent='Please fill in every field.';e.currentTarget.querySelector(`[name="${miss[0]}"]`).focus();return}
+   if(!/^\S+@\S+\.\S+$/.test(d.email)){$('#cerr').textContent='That email doesn’t look right.';return}
+   const no='MR-'+Math.floor(100000+Math.random()*900000),n=bag.reduce((a,i)=>a+i.q,0),tot=usd(total());bag=[];step='done';renderBag();
+   B.innerHTML=`<div class="done"><div class="seal">✓</div><h3>Order ${no}</h3><p>${n} watch${n>1?'es':''} · ${tot}</p><p style="color:var(--mut)">Thanks, ${esc(d.name.split(' ')[0])}. In a real store a confirmation would now go to ${esc(d.email)}. This demo took no payment.</p></div>`;
+   F.innerHTML=`<button class="add" type="button" id="keep">Keep building</button>`;$('#keep').onclick=closeBag})}}
+$('#dBody').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const i=+b.dataset.i;
+ if(b.dataset.a==='+')bag[i].q++;else if(b.dataset.a==='-')bag[i].q=Math.max(1,bag[i].q-1);else bag.splice(i,1);renderBag()});
+$('#add').onclick=()=>{const c={...cfg};const ex0=bag.find(i=>JSON.stringify(i.c)===JSON.stringify(c));
+ if(ex0){ex0.q++;openBag();return}snap(c,240,img=>{bag.push({c,q:1,img});openBag()})};
+
+/* ---------- start ---------- */
+applyCfg(true);ui();renderBag();frame();
+PRE.forEach((p,i)=>snap(p.c,520,img=>{$('#img'+i).innerHTML=`<img alt="${esc(p.n)} watch" src="${img}">`},1));
+if(document.fonts)document.fonts.ready.then(()=>{drawDial();drawBack()});
+}
+</script>
+<!-- datadive-back -->
+<a href="/dashboards" id="dd-back" style="position:fixed;left:14px;bottom:14px;z-index:2147483000;display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:999px;background:rgba(10,14,25,.82);color:#fff;font:600 13px/1 Inter,system-ui,-apple-system,Segoe UI,sans-serif;text-decoration:none;border:1px solid rgba(255,255,255,.18);box-shadow:0 8px 24px rgba(0,0,0,.35);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)">&larr; All dashboards <span style="opacity:.6;font-weight:500">· Datadive</span></a>
+<!-- /datadive-back -->
+</body>
+</html>

@@ -13,6 +13,11 @@ import { cn } from "@/lib/utils/cn";
  * `aria-expanded` on the toggle, focus trapped while open, and Esc closes it
  * and returns focus to the toggle.
  */
+/** "#about" only works on the homepage; from /blog or /dashboards it must be "/#about". */
+function homeHash(href: string): string {
+  return href.startsWith("#") ? `/${href}` : href;
+}
+
 export interface NavbarLink {
   id: string;
   name: string;
@@ -84,7 +89,7 @@ export function Navbar({
   const renderLink = (link: NavbarLink, onClick?: () => void) => (
     <Link
       key={link.id}
-      href={link.href}
+      href={homeHash(link.href)}
       onClick={onClick}
       target={link.openInNewTab ? "_blank" : undefined}
       rel={link.openInNewTab ? "noopener noreferrer" : undefined}
@@ -124,7 +129,7 @@ export function Navbar({
 
         <div className="hidden md:block">
           {ctaLabel ? (
-            <Link href={ctaHref || "#contact"} className={buttonVariants({ size: "sm" })}>
+            <Link href={homeHash(ctaHref || "#contact")} className={buttonVariants({ size: "sm" })}>
               {ctaLabel}
             </Link>
           ) : null}
@@ -159,7 +164,7 @@ export function Navbar({
             {links.map((link) => renderLink(link, close))}
             {ctaLabel ? (
               <Link
-                href={ctaHref || "#contact"}
+                href={homeHash(ctaHref || "#contact")}
                 onClick={close}
                 className={cn(buttonVariants({ size: "md" }), "w-full")}
               >

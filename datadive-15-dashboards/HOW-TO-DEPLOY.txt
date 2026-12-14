@@ -1,0 +1,15 @@
+Datadive: 15 live dashboards update
+====================================
+1. Open this zip and copy the "datadive-web" folder over your
+   Downloads\datadive\datadive-web folder. Choose "Replace" for every file.
+2. Double-click deploy-to-github.bat. Netlify rebuilds in about 2 minutes.
+3. Check it live:
+   https://datadive-analytics.netlify.app/dashboards        (all 15)
+   https://datadive-analytics.netlify.app/dashboards/finance (example)
+
+What's new
+- New "Dashboards" page with all 15 dashboards, each with a "View dashboard" button
+- Home page: "View 15 live dashboards" button plus a "15 live dashboards you can click" section
+- The 12 new dashboards live at /dashboards/<name>; the 3 older ones keep their links
+- Every dashboard has an "All dashboards" button (bottom left) back to the site
+- Menu links like "About" now work from the Blog and Dashboards pages too

@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hospital operations centre — Datadive</title>
+<meta name="claude:search" content="A hospital operations-centre dashboard styled like a bedside patient monitor, with live ECG, oxygen and breathing traces for the whole hospital, a photo-real 3D ward with hospital beds, patients, live bedside monitors, drip stands, cubicle curtains, a nurses' station and walking nurses, plus an acuity view, and early-warning alerts. Analytics cover patient flow, emergency four-hour performance, an arrivals heat-map, an admissions forecast, length of stay, readmission risk, theatre use, nurse staffing and respiratory surveillance. Similar to hospital command centres and clinical capacity tools.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&family=Roboto+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: clinical, calm, exact; the hospital reads like a patient on a monitor
+   IDEA: the bedside monitor and the ward bed board, scaled up to the whole hospital
+   PICTURE: monitor with live waveforms, a 3D ward with beds, patients, nurses and alarms
+   COLOUR+TYPE: clinical white and pale blue-green, hospital blue, red cross; monitor black with trace colours; Public Sans + Roboto Mono
+   LAYOUT: hospital bar, finding, monitor, 3D ward + bed board, analytics grid, method, pilot */
+:root{color-scheme:light dark;--bg:light-dark(#f3f7f8,#0a1014);--card:light-dark(#ffffff,#111a20);--ink:light-dark(#0f2230,#e4edf1);--mut:light-dark(#53687a,#9fb3bf);--line:light-dark(#dce6ec,#22323c);--blue:light-dark(#0b5cad,#5aa9ff);--teal:light-dark(#0a8577,#34d3bd);--amb:light-dark(#b86e00,#f6b23e);--red:light-dark(#d12c2c,#ff6060);--soft:light-dark(#e8f2f5,#15232b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Public Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:700;letter-spacing:-.01em}.mono{font-family:"Roboto Mono",ui-monospace,monospace}
+.band{padding:clamp(22px,3vw,44px) max(3.5vw,14px)}.wrap{max-width:1360px;margin:0 auto}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}:focus-visible{outline:3px solid #5aa9ff;outline-offset:2px}
+.scroll{overflow-x:auto}.num{font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hbar{background:var(--card);border-bottom:1px solid var(--line);padding:10px max(3.5vw,14px);position:sticky;top:0;z-index:30}
+.hbar .wrap{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.cross{width:34px;height:34px;border-radius:8px;background:#d12c2c;position:relative;flex:none}.cross::before,.cross::after{content:"";position:absolute;background:#fff;border-radius:2px}
+.cross::before{left:14px;top:7px;width:6px;height:20px}.cross::after{left:7px;top:14px;width:20px;height:6px}
+.hn b{display:block;font-size:17px;line-height:1.1}.hn span{font-size:13px;color:var(--mut)}
+.hr{margin-left:auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.clk{font:700 18px "Roboto Mono",monospace}.opel{font-weight:700;font-size:13px;border-radius:999px;padding:5px 12px;background:#f6b23e;color:#3a2400;white-space:nowrap}
+.opel.red{background:#d12c2c;color:#fff}.dd{font-size:13px;color:var(--mut)}.dd a{color:var(--blue);font-weight:600}
+@media(max-width:640px){.dd{display:none}}
+.head{padding-bottom:10px}.head h1{font-size:clamp(26px,3.2vw,40px);line-height:1.1;margin:0 0 6px;max-width:38ch;text-wrap:balance}.head p{margin:0;color:var(--mut);font-size:15px}
+</style>
+<header class="hbar"><div class="wrap"><div class="cross" aria-hidden="true"></div><div class="hn"><b>St Aurelia Hospital</b><span>Operations centre · fictional</span></div>
+ <div class="hr"><span class="dd">A <a href="#pilot">Datadive</a> analytics showcase</span><span class="opel" id="opel">OPEL 3</span><span class="clk" id="clk">--:--</span></div></div></header>
+<section class="band head"><div class="wrap"><h1 id="finding">Reading the hospital's vital signs…</h1><p>All patients, numbers and events are synthetic, modelled on typical acute-hospital patterns.</p></div></section>
+
+<style>
+.mon{padding:0 max(3.5vw,14px)}.mon .wrap{background:#05090b;border-radius:18px;border:6px solid light-dark(#cfd9df,#1c262c);box-shadow:0 20px 50px #0003,inset 0 0 0 1px #ffffff10;overflow:hidden;color:#d8f5e3}
+.mtop{display:flex;justify-content:space-between;align-items:center;padding:8px 14px;border-bottom:1px solid #ffffff12;font:500 13px "Roboto Mono",monospace;color:#8fb3a2;gap:10px;flex-wrap:wrap}
+.alarm{background:#f6b23e;color:#2a1800;font-weight:700;padding:3px 10px;border-radius:4px;animation:blink 1.2s steps(2) infinite}.alarm.red{background:#ff4b4b;color:#fff}
+@keyframes blink{50%{opacity:.35}}
+.snd{background:none;border:1px solid #ffffff30;color:#cfe;border-radius:6px;padding:4px 10px;font:inherit;min-height:32px}
+.mgrid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}@media(max-width:900px){.mgrid{grid-template-columns:minmax(0,1fr)}}
+.waves{position:relative;min-height:270px;border-right:1px solid #ffffff12}.waves canvas{position:absolute;inset:0;width:100%;height:100%}
+.wl{position:absolute;left:12px;font:500 12px "Roboto Mono",monospace;pointer-events:none}
+.vit{display:grid;grid-template-columns:1fr 1fr}
+.v{padding:10px 14px;border-bottom:1px solid #ffffff12;border-left:1px solid #ffffff12;position:relative}
+.v small{display:block;font:500 12px "Roboto Mono",monospace;opacity:.85}.v b{display:block;font:700 clamp(34px,4vw,50px)/1.05 "Roboto Mono",monospace}
+.v i{position:absolute;right:12px;top:10px;font:500 11px/1.3 "Roboto Mono",monospace;font-style:normal;opacity:.6;text-align:right}
+.v em{font:500 12px "Public Sans",sans-serif;font-style:normal;opacity:.8}
+.v.al b{animation:blink 1s steps(2) infinite}
+</style>
+<section class="mon" aria-label="Hospital vital signs monitor"><div class="wrap">
+ <div class="mtop"><span>WHOLE-HOSPITAL MONITOR · 612 BEDS</span><span class="alarm" id="alarm">BED PRESSURE</span><button class="snd" id="snd" type="button" aria-pressed="false">Sound off</button></div>
+ <div class="mgrid"><div class="waves"><canvas id="ecg"></canvas>
+  <span class="wl" style="top:8px;color:#3df07a">ED ARRIVALS · rhythm</span><span class="wl" style="top:98px;color:#3fd8ff">BED FLOW · pleth</span><span class="wl" style="top:186px;color:#ffd84a">DISCHARGES · resp</span></div>
+  <div class="vit" id="vit"></div></div>
+</div></section>
+
+<style>
+.wardsec .wrap{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:14px}@media(max-width:1080px){.wardsec .wrap{grid-template-columns:minmax(0,1fr)}}
+.sh{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 12px}.sh h2{font-size:clamp(22px,2.4vw,30px);margin:0}.sh p{margin:2px 0 0;color:var(--mut)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}.tabs button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:0 14px;min-height:40px;font-size:14px;font-weight:600}
+.tabs button[aria-pressed=true]{background:var(--blue);color:#fff;border-color:var(--blue)}
+.ward3d{position:relative;border-radius:16px;overflow:hidden;height:clamp(440px,62vh,640px);background:linear-gradient(light-dark(#dfeaf0,#14212a),light-dark(#c9dbe4,#0b141a));touch-action:pan-y;cursor:grab}
+@media(max-width:600px){.ward3d{height:420px}}
+.ward3d canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.wtag{position:absolute;left:12px;top:10px;background:light-dark(#ffffffd9,#0b141ad9);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:13px;pointer-events:none}
+.wkey{position:absolute;left:12px;bottom:10px;display:flex;gap:10px;flex-wrap:wrap;background:light-dark(#ffffffd9,#0b141ad9);border-radius:10px;padding:6px 10px;font-size:12px;pointer-events:none}
+.wkey i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+.wtip{position:absolute;pointer-events:none;background:#0b141af2;color:#e4edf1;border-radius:8px;padding:6px 10px;font-size:12px;opacity:0;transition:opacity .15s;white-space:nowrap}
+</style>
+<section class="band wardsec" style="padding-bottom:0"><div class="wrap"><div>
+ <div class="sh"><div><h2>Live ward view</h2><p>Every bed, every patient. Click a bed to open the patient card.</p></div><div class="tabs" id="tabs" role="group" aria-label="Ward"></div></div>
+ <div class="ward3d" id="ward" aria-label="3D ward. Drag to look around, click a bed."><canvas id="wcv" tabindex="0"></canvas><div id="wov"></div><div class="wtag" id="wtag"></div><div class="wtip" id="wtip"></div>
+  <div class="wtop"><button class="sw glass" id="acuBtn" type="button" aria-pressed="false"><i></i>Acuity view</button></div>
+  <div class="wkey"><span><i style="background:#5aa9ff"></i>Occupied</span><span><i style="background:#34d3bd"></i>Going home</span><span><i style="background:#f6b23e"></i>Cleaning</span><span><i style="background:#ff4b4b"></i>NEWS2 alert</span></div>
+  <div class="shots" id="shots" role="group" aria-label="Camera views"></div><button class="explore glass" id="explore" type="button" aria-pressed="false">Explore in 3D</button>
+  <div class="wload" id="wload"><div><b>St Aurelia</b>Opening the ward…</div></div></div>
+</div>
+
+<style>
+.board{display:flex;flex-direction:column;gap:12px;padding-top:clamp(0px,4.5vw,58px)}
+@media(max-width:1080px){.board{padding-top:0}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.card h3{margin:0 0 2px;font-size:16px}.card .ins{margin:0 0 10px;color:var(--mut);font-size:14px}
+.cnt{display:grid;grid-template-columns:1fr 1fr;gap:8px}.cnt div{background:var(--soft);border-radius:10px;padding:8px 10px}.cnt small{display:block;font-size:12px;color:var(--mut)}.cnt b{font:700 24px "Roboto Mono",monospace}
+.det{list-style:none;margin:0;padding:0;display:grid;gap:6px}.det li{display:flex;justify-content:space-between;gap:8px;align-items:center;border-radius:10px;padding:8px 10px;background:light-dark(#fff1f1,#2a1517);cursor:pointer;font-size:14px}
+.det li.a{background:light-dark(#fff7e8,#2a2213)}.det b.n{font:700 15px "Roboto Mono",monospace;color:var(--red);white-space:nowrap}.det li.a b.n{color:var(--amb)}
+.pc{display:grid;gap:6px;font-size:14px}.pc .r{display:flex;justify-content:space-between;gap:10px;border-bottom:1px dashed var(--line);padding-bottom:5px}.pc .r span{color:var(--mut)}.pc .r b{text-align:right}
+.pchead{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.pchead b{font-size:17px}.news{font:700 13px "Roboto Mono",monospace;border-radius:6px;padding:3px 8px;color:#fff}
+.empty{color:var(--mut);font-size:14px}
+</style>
+<aside class="board" aria-live="polite">
+ <div class="card"><h3 id="bTitle">Bed board</h3><p class="ins" id="bIns"></p><div class="cnt" id="cnt"></div></div>
+ <div class="card"><h3>Early-warning alerts (NEWS2)</h3><p class="ins">Score 5 or more needs an urgent review; 7 or more, an emergency response.</p><ul class="det" id="det"></ul></div>
+ <div class="card" id="pcard"><p class="empty">Click a bed in the ward to see the patient card.</p></div>
+</aside>
+</div></section>
+
+<style>
+.ward3d{background:#10181d!important}.ward3d canvas{outline:none}
+#wov{position:absolute;inset:0;pointer-events:none;overflow:hidden}.bl{position:absolute;left:0;top:0;font-size:12px;font-weight:600;white-space:nowrap;color:#fff;background:#0b141acc;border:1px solid #ffffff30;border-radius:8px;padding:3px 8px;transition:opacity .4s}
+.glass{background:#ffffffd9;color:#0f2230;backdrop-filter:blur(12px);border:1px solid #ffffffaa;box-shadow:0 8px 24px #0002}
+.wtag{top:12px!important;left:12px!important}.wtop{position:absolute;left:12px;top:52px}.wkey{left:auto!important;right:12px!important;top:12px;bottom:auto!important}@media(max-width:700px){.wkey{display:none!important}}
+.sw{display:inline-flex;align-items:center;gap:10px;border-radius:999px;padding:6px 14px 6px 8px;font-weight:700;font-size:14px;min-height:44px}.sw i{width:40px;height:24px;border-radius:12px;background:#9aa7ad;position:relative;transition:.3s}.sw i::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.3s}
+.sw[aria-pressed=true] i{background:#0b5cad}.sw[aria-pressed=true] i::after{left:19px}
+.shots{position:absolute;left:12px;bottom:12px;right:12px;display:flex;gap:6px;flex-wrap:wrap}.shots button{border:0;border-radius:999px;padding:0 13px;min-height:38px;font-weight:700;font-size:13px}.shots button[aria-pressed=true]{background:#0f2230;color:#fff}
+.explore{position:absolute;top:52px;right:12px;border-radius:999px;padding:0 16px;min-height:44px;font-weight:700;display:none}@media (pointer:coarse){.explore{display:block}}
+.wload{position:absolute;inset:0;display:grid;place-items:center;background:#10181d;color:#cfe;font-weight:600;transition:opacity 1s;z-index:5;text-align:center}.wload.out{opacity:0;pointer-events:none}.wload b{display:block;font-size:34px;color:#fff}
+.fig svg .ln{stroke-dasharray:var(--len,2000);stroke-dashoffset:var(--len,2000)}.fig.go svg .ln{animation:draw 1.8s cubic-bezier(.3,.7,.2,1) forwards}@keyframes draw{to{stroke-dashoffset:0}}
+.fig svg .gy{transform-box:fill-box;transform-origin:50% 100%;transform:scaleY(0)}.fig svg .gx{transform-box:fill-box;transform-origin:0 50%;transform:scaleX(0)}
+.fig.go svg .gy,.fig.go svg .gx{animation:grow .9s cubic-bezier(.2,.8,.2,1) forwards;animation-delay:calc(var(--i,0)*35ms)}@keyframes grow{to{transform:none}}
+.fig svg .fd{opacity:0}.fig.go svg .fd{animation:fdin .7s ease forwards;animation-delay:calc(.25s + var(--i,0)*12ms)}@keyframes fdin{to{opacity:var(--o,1)}}
+@media (prefers-reduced-motion:reduce){.fig svg .ln{stroke-dasharray:none}.fig svg .gx,.fig svg .gy{transform:none}.fig svg .fd{opacity:1}}
+.hr3d{position:relative;height:300px;border-radius:14px;overflow:hidden;background:radial-gradient(ellipse at 50% 30%,light-dark(#ffffff,#1b2730),light-dark(#e9f1f4,#0e161b))}.hr3d canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab}
+.hr3d .ttip{position:absolute;pointer-events:none;background:#0f2230f0;color:#fff;border-radius:8px;padding:5px 9px;font-size:12px;opacity:0;white-space:nowrap}.hrh{position:absolute;right:10px;bottom:8px;font-size:12px;color:var(--mut);pointer-events:none}#f-adm{cursor:crosshair}
+.ana .wrap{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}@media(max-width:900px){.ana .wrap{grid-template-columns:minmax(0,1fr)}}
+.ana .wide{grid-column:1/-1}
+.ana h2{grid-column:1/-1;font-size:clamp(22px,2.4vw,30px);margin:8px 0 0}
+.card .tag{font-size:12px;font-weight:700;color:var(--blue);margin:0 0 4px}
+.card h4{font-size:19px;line-height:1.25;margin:0 0 4px;text-wrap:balance}
+.fig{position:relative;height:250px}.fig.tall{height:320px}.fig svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.fig svg text:not([fill]){fill:currentColor;font-family:"Public Sans",sans-serif}
+.lg{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin-top:6px}.lg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.risk{display:grid;gap:7px}.rk{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 44px;gap:10px;align-items:center;font-size:13px}
+.rk .bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden}.rk .bar i{display:block;height:100%}.rk span{color:var(--mut);display:block;font-size:12px}
+</style>
+<section class="band ana"><div class="wrap">
+ <h2>Hospital analytics</h2>
+ <div class="card wide"><p class="tag">Patient flow · last 24 hours</p><h4 id="i-flow"></h4><div class="fig tall"><svg id="f-flow" role="img" aria-label="Patient flow from arrival to outcome"></svg><canvas id="c-flow" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"></canvas></div></div>
+ <div class="card"><p class="tag">Emergency department · 4-hour standard</p><h4 id="i-four"></h4><div class="fig"><svg id="f-four" role="img" aria-label="Share of patients seen within four hours each day"></svg></div></div>
+ <div class="card"><p class="tag">ED arrivals by hour · 4-week average</p><h4 id="i-heat"></h4><div class="hr3d" id="hr3d" role="img" aria-label="3D bars of ED arrivals by weekday and hour, with tomorrow's forecast"><canvas id="c-hr"></canvas><div class="ttip" id="hrtip"></div><span class="hrh">Drag to turn</span></div></div>
+ <div class="card wide"><p class="tag">Admissions · forecast</p><h4 id="i-adm"></h4><div class="fig"><svg id="f-adm" role="img" aria-label="Daily admissions with a 14-day forecast"></svg></div><div class="lg"><span><i style="background:var(--blue)"></i>Actual</span><span><i style="background:var(--amb)"></i>Forecast</span><span><i style="background:var(--amb);opacity:.3"></i>80% range</span></div></div>
+ <div class="card"><p class="tag">Length of stay by condition</p><h4 id="i-los"></h4><div class="fig tall"><svg id="f-los" role="img" aria-label="Median length of stay by condition against expected"></svg></div><div class="lg"><span><i style="background:var(--blue)"></i>Middle half of patients</span><span><i style="background:var(--ink)"></i>Median</span><span><i style="background:var(--red)"></i>Expected stay</span></div></div>
+ <div class="card"><p class="tag">30-day readmission risk · current inpatients</p><h4 id="i-risk"></h4><div class="risk" id="f-risk"></div></div>
+ <div class="card wide"><p class="tag">Operating theatres · today</p><h4 id="i-th"></h4><div class="fig"><svg id="f-th" role="img" aria-label="Theatre schedule for today"></svg></div><div class="lg" id="lg-th"></div></div>
+ <div class="card"><p class="tag">Nurse staffing · this shift</p><h4 id="i-staff"></h4><div class="fig"><svg id="f-staff" role="img" aria-label="Nurses on shift against nurses needed by ward"></svg></div><div class="lg"><span><i style="background:var(--teal)"></i>On shift</span><span><i style="background:var(--red)"></i>Short of safe level</span></div></div>
+ <div class="card"><p class="tag">Respiratory surveillance · positive tests per week</p><h4 id="i-resp"></h4><div class="fig"><svg id="f-resp" role="img" aria-label="Weekly flu, RSV and COVID-19 positives with forecast"></svg></div><div class="lg"><span><i style="background:#5aa9ff"></i>Flu</span><span><i style="background:#f6b23e"></i>RSV</span><span><i style="background:#b07cff"></i>COVID-19</span><span>Dashed: forecast</span></div></div>
+</div></section>
+
+<style>
+.method .wrap{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,3vw,30px)}@media(max-width:820px){.method .wrap{grid-template-columns:minmax(0,1fr)}}
+.method div div{border-top:3px solid var(--blue);padding-top:12px}.method h3{margin:0 0 6px;font-size:18px}.method p{margin:0;color:var(--mut)}
+details.csv{max-width:1360px;margin:0 auto;border:1px solid var(--line);border-radius:12px;padding:14px 18px;background:var(--card)}details.csv summary{cursor:pointer;font-weight:600;min-height:28px}
+details.csv textarea{width:100%;min-height:110px;margin-top:10px;border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--bg);font:13px "Roboto Mono",monospace}
+.btn{background:var(--blue);color:#fff;border:0;border-radius:8px;padding:10px 16px;font-weight:600;min-height:44px}
+.pilot{background:#0b4f8f;color:#fff}.pilot .wrap{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px;align-items:center}@media(max-width:760px){.pilot .wrap{grid-template-columns:minmax(0,1fr)}}
+.pilot h2{font-size:clamp(26px,3.2vw,38px);line-height:1.1;margin:0 0 10px}.pilot p{margin:0;opacity:.9;max-width:56ch}.pilot ul{margin:0;padding:0;list-style:none;display:grid;gap:8px}.pilot li{background:#ffffff17;border-radius:10px;padding:12px 14px}.pilot a{color:#fff;font-weight:600}
+footer{padding:20px max(3.5vw,14px);font-size:13px;color:var(--mut)}
+</style>
+<section class="band method" style="padding-top:0"><div class="wrap">
+ <div><h3>Forecasts</h3><p>Admissions and arrivals use each weekday's own pattern from recent weeks plus a trend, with an 80% range from past errors.</p></div>
+ <div><h3>Early warning</h3><p>NEWS2 combines breathing, oxygen, blood pressure, pulse, alertness and temperature into one score clinicians already trust.</p></div>
+ <div><h3>Risk scores</h3><p>Readmission risk weighs age, prior admissions, long-term conditions and length of stay, and every score shows its main reasons.</p></div>
+</div></section>
+<section class="band" style="padding-top:0"><details class="csv"><summary>Try the admissions forecast with your own numbers</summary>
+<p style="color:var(--mut);margin:8px 0 0">Paste daily admissions, oldest first: date,admissions. At least 21 days.</p>
+<textarea id="paste" aria-label="Paste daily admissions CSV" placeholder="date,admissions&#10;2026-11-01,58&#10;2026-11-02,61"></textarea>
+<div style="display:flex;gap:10px;margin-top:10px"><button class="btn" id="load" type="button">Forecast my admissions</button></div><p id="csvMsg" style="color:var(--mut);font-size:14px"></p></details></section>
+<section class="band pilot" id="pilot"><div class="wrap">
+ <div><h2>Want this for your hospital or clinic group?</h2><p>Datadive builds operations dashboards and forecasts from the systems you already run: patient administration, bed management, theatre lists, rosters or a daily spreadsheet.</p></div>
+ <ul><li><b>$149 pilot:</b> one dashboard page on one data source, delivered in 5 days. Pay only if you're happy.</li><li>Email: <a href="mailto:datadive010@gmail.com">datadive010@gmail.com</a></li></ul>
+</div></section>
+<footer>Datadive analytics showcase · St Aurelia Hospital is fictional; all patients and figures are synthetic · NEWS2 is the National Early Warning Score · Built with Three.js</footer>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+import {RectAreaLightUniformsLib} from 'three/addons/lights/RectAreaLightUniformsLib.js';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
+import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+if(document.fonts)await Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,2500))]);
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let sd=7;const rnd=()=>{sd=sd+0x6D2B79F5|0;let t=Math.imul(sd^sd>>>15,1|sd);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const gauss=()=>{let u=0,v=0;while(!u)u=rnd();while(!v)v=rnd();return Math.sqrt(-2*Math.log(u))*Math.cos(6.2832*v)};
+const pick=a=>a[Math.floor(rnd()*a.length)];
+const DAY=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],DAYM=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const TODAY=new Date();TODAY.setHours(0,0,0,0);const dAt=k=>new Date(TODAY.getTime()+k*864e5);
+const fmtD=d=>DAY[d.getDay()]+' '+d.getDate()+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()];
+const cssv=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+/* ================= synthetic hospital ================= */
+const WARDS=[{n:'Medicine A',beds:24,diag:['Pneumonia','COPD flare-up','Heart failure','Sepsis','Urinary infection','Fall, frailty'],age:[65,95],news:.14},
+ {n:'Cardiology',beds:18,diag:['Heart attack','Heart failure','Atrial fibrillation','Chest pain, observation'],age:[45,90],news:.1},
+ {n:'ICU',beds:10,diag:['Sepsis','Respiratory failure','After major surgery','Head injury'],age:[25,85],news:.45,icu:1},
+ {n:'Paediatrics',beds:16,diag:['Bronchiolitis (RSV)','Asthma attack','Gastroenteritis','Fever, under 1'],age:[0,15],news:.08}];
+const ELOS={'Pneumonia':5,'COPD flare-up':4.5,'Heart failure':6,'Sepsis':8,'Urinary infection':4,'Fall, frailty':9,'Heart attack':4,'Atrial fibrillation':3,'Chest pain, observation':1.2,'Respiratory failure':9,'After major surgery':5,'Head injury':10,'Bronchiolitis (RSV)':2.5,'Asthma attack':1.5,'Gastroenteritis':1.5,'Fever, under 1':2};
+const REASONS=['Lives alone','2+ admissions this year','Diabetes','Heart failure history','Many medicines','Frailty score high','Stay longer than expected','Recent fall'];
+let pid=41820;
+function patients(w){const P=[];for(let b=0;b<w.beds;b++){const r=rnd();
+ let st=r<.06?'clean':r<.1?'ready':'occ';const p={bed:b+1,st,iso:false};
+ if(st==='occ'){const d=pick(w.diag),age=Math.round(w.age[0]+rnd()*(w.age[1]-w.age[0])),e=ELOS[d],day=Math.max(1,Math.round(e*(.3+rnd()*1.4)));
+  let news=rnd()<w.news?(rnd()<.45?7+Math.floor(rnd()*3):5+Math.floor(rnd()*2)):Math.floor(rnd()*5);
+  const home=!w.icu&&news<3&&day>=e*.8&&rnd()<.55;const rs=w.n==='Paediatrics'?.04+rnd()*.12:Math.min(.68,.03+Math.max(0,age-50)/170+rnd()*rnd()*.4+(day>e?.06:0));
+  const why=[...REASONS].sort(()=>rnd()-.5).slice(0,w.n==='Paediatrics'?1:2+Math.floor(rnd()*2));if(day>e&&!why.includes('Stay longer than expected'))why[0]='Stay longer than expected';
+  Object.assign(p,{id:'P-'+(pid+=7+Math.floor(rnd()*40)),sex:rnd()<.5?'Female':'Male',age,d,day,e,news,home,risk:rs,why,iso:/Gastro|RSV|Sepsis/.test(d)&&rnd()<.6,ward:w.n,skin:pick(['#f1c7a5','#d9a27c','#a8714a','#6f4a30','#e8b896'])})}
+ P.push(p)}return P}
+sd=7;WARDS.forEach(w=>w.P=patients(w));
+const ALLP=WARDS.flatMap(w=>w.P.filter(p=>p.st==='occ'));
+/* daily admissions (56 d) */
+let ADM=[];{sd=101;const wf=[1.12,1.06,1,1,1.04,.86,.8];for(let k=-55;k<=0;k++){const d=dAt(k),i=(d.getDay()+6)%7;ADM.push({d,v:Math.round((56+(k+55)*.16)*wf[i]+gauss()*4.5)})}}
+function fcast(S){const n=S.length,wd=S.map(s=>(s.d.getDay()+6)%7),last=S.slice(-28);const lvl=last.reduce((a,s)=>a+s.v,0)/last.length;
+ const f=[0,1,2,3,4,5,6].map(i=>{const x=last.filter(s=>(s.d.getDay()+6)%7===i);return x.length?x.reduce((a,s)=>a+s.v,0)/x.length/lvl:1});
+ const wk=[0,1,2,3].map(m=>S.slice(n-7*(4-m),n-7*(3-m)).reduce((a,s)=>a+s.v,0)/7),slope=(-1.5*wk[0]-.5*wk[1]+.5*wk[2]+1.5*wk[3])/5/7;
+ let e=0;last.forEach((s,j)=>{const fit=(lvl+slope*(j-13.5))*f[(s.d.getDay()+6)%7];e+=(s.v-fit)**2});const sig=Math.sqrt(e/last.length);
+ const out=[];for(let h=1;h<=14;h++){const d=new Date(S[n-1].d.getTime()+h*864e5),m=(lvl+slope*(14.5+h))*f[(d.getDay()+6)%7],b=1.28*sig*Math.sqrt(1+h/7);out.push({d,v:m,lo:m-b,hi:m+b})}return{out,lvl,slope}}
+/* ED 4h (28 d) + hourly heat */
+sd=202;const FOUR=[];for(let k=-27;k<=0;k++){const d=dAt(k),dw=d.getDay();FOUR.push({d,v:Math.min(.93,.79-(dw===1?.07:dw===2?.03:0)-(k+27)*.0012+gauss()*.025)})}
+const HEAT=[0,1,2,3,4,5,6].map(i=>[...Array(24)].map((_,h)=>{const base=2.5+10*Math.exp(-((h-12)**2)/30)+4*Math.exp(-((h-19)**2)/10);return Math.max(1,base*(i===0?1.22:i===6?.86:i>=4?.98:1.05)+gauss()*.6)}));
+/* theatres */
+sd=303;const SPEC={Orthopaedics:'#5aa9ff',General:'#34d3bd',Cardiac:'#ff6060',Gynae:'#f6b23e',Urology:'#b07cff',ENT:'#7fe3d9'};
+const TH=[1,2,3,4,5,6].map(i=>{const sp=Object.keys(SPEC)[i-1],cases=[];let t=8*60+5;while(t<17*60+30){const dur=30+Math.floor(rnd()*(sp==='Cardiac'?200:110));const gap=i===4?40+rnd()*60:5+rnd()*20;if(t+dur>18*60+50)break;cases.push({s:t,e:t+dur,sp});t+=dur+gap}return{n:'Theatre '+i,sp,cases}});
+/* staffing (night shift) */
+const STAFF=[['Medicine A',4,6],['Medicine B',5,5],['Cardiology',4,4],['Surgical',5,5],['ICU',9,10],['Paediatrics',4,4],['Maternity',6,5],['Emergency',11,12]];
+/* respiratory */
+sd=404;const RESP=[];for(let w=-15;w<=0;w++){const x=w+15;RESP.push({w,flu:Math.round(4+Math.exp(x*.24)*1.1+gauss()*2),rsv:Math.round(10+28*Math.exp(-((x-11)**2)/18)+gauss()*2),cov:Math.round(14+6*Math.sin(x/3)+gauss()*2)})}
+const RF=[1,2,3,4].map(h=>{const l=RESP[RESP.length-1],g=Math.pow(RESP[15].flu/RESP[12].flu,1/3);return{w:h,flu:Math.round(l.flu*Math.pow(g,h)*Math.pow(.92,h*h/2)),rsv:Math.round(10+28*Math.exp(-((15+h-11)**2)/18)),cov:Math.round(14+6*Math.sin((15+h)/3))}});
+/* hospital vitals */
+const OCC=.93,FREE=Math.round(612*(1-OCC)),EDW=241,ARRH=()=>{const h=new Date().getHours();return Math.round(HEAT[(new Date().getDay()+6)%7][h])};
+const DISCH=ALLP.filter(p=>p.home).length+38;
+
+/* ================= monitor ================= */
+const ecg=$('#ecg'),ex=ecg.getContext('2d');let X=0,EW=0,EH=0,beatT=0,pleT=0,resT=0,lastE=performance.now(),soundOn=false,ac=null;
+const prev={e:0,p:0,r:0};
+function sizeE(){const r=ecg.getBoundingClientRect(),pr=Math.min(2,devicePixelRatio);EW=r.width;EH=r.height;ecg.width=EW*pr;ecg.height=EH*pr;ex.setTransform(pr,0,0,pr,0,0);ex.fillStyle='#05090b';ex.fillRect(0,0,EW,EH);X=0;prev.e=prev.p=prev.r=0;if(!RM){let t=performance.now();lastE=t;for(let k=0;k<Math.ceil(EW/110/.016)-20;k++){t+=16;monitor(t)}lastE=performance.now()}}
+new ResizeObserver(sizeE).observe(ecg);
+const g=(x,m,s)=>Math.exp(-((x-m)**2)/(2*s*s));
+const ecgF=p=>.12*g(p,.12,.025)-.12*g(p,.24,.008)+1*g(p,.26,.01)-.25*g(p,.285,.01)+.28*g(p,.5,.05);
+const pleF=p=>.9*g(p,.32,.07)+.35*g(p,.55,.08);
+let bpm=78;
+function beep(f){if(!soundOn||!ac)return;const o=ac.createOscillator(),v=ac.createGain();o.frequency.value=f;o.type='sine';v.gain.setValueAtTime(.08,ac.currentTime);v.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+.12);o.connect(v);v.connect(ac.destination);o.start();o.stop(ac.currentTime+.13)}
+$('#snd').onclick=e=>{soundOn=!soundOn;e.currentTarget.textContent=soundOn?'Sound on':'Sound off';e.currentTarget.setAttribute('aria-pressed',soundOn);if(soundOn&&!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(_){}}};
+function monitor(now){const dt=Math.min(.05,(now-lastE)/1000);lastE=now;if(!EW||RM)return;const spd=110,dx=spd*dt;const rows=[[8,'#3df07a'],[98,'#3fd8ff'],[186,'#ffd84a']],h=(EH-20)/3;
+ const ob=beatT;beatT+=dt*bpm/60;pleT+=dt*bpm/60;resT+=dt*.28;if(Math.floor(beatT)>Math.floor(ob))beep(880);
+ const y=[rows[0][0]+h*.62-ecgF(beatT%1)*h*.5,rows[1][0]+h*.75-pleF(pleT%1)*h*.55,rows[2][0]+h*.5-Math.sin(resT*6.283)*h*.25];
+ ex.fillStyle='#05090b';ex.fillRect(X+1,0,14,EH);ex.lineWidth=2;
+ ['e','p','r'].forEach((k,i)=>{ex.strokeStyle=rows[i][1];ex.shadowColor=rows[i][1];ex.shadowBlur=6;ex.beginPath();ex.moveTo(X,prev[k]||y[i]);ex.lineTo(X+dx,y[i]);ex.stroke();prev[k]=y[i]});ex.shadowBlur=0;
+ X+=dx;if(X>EW){X=0;prev.e=prev.p=prev.r=0}}
+function vitals(){const a=ARRH();bpm=60+a*2.2;
+ const V=[['ED ARRIVALS / h','#3df07a',a,'per hour now','18<br>4',a>16],['BEDS FREE','#3fd8ff',FREE,`of 612 · ${Math.round((1-OCC)*100)}% free`,'>30<br>',FREE<30],
+  ['OCCUPANCY %','#ffd84a',Math.round(OCC*100),'safe limit 92%','92<br>',OCC>.92],['ED WAIT min','#ffffff',EDW,'median, to be seen','240<br>',EDW>240],
+  ['DISCHARGES','#3df07a',DISCH,'expected today','',false],['NEWS2 ≥ 7','#ff6060',ALLP.filter(p=>p.news>=7).length,'patients, all wards','0<br>',true]];
+ $('#vit').innerHTML=V.map(v=>`<div class="v ${v[5]?'al':''}" style="color:${v[1]}"><small>${v[0]}</small><b class="num">${v[2]}</b><em>${v[3]}</em><i>${v[4]}</i></div>`).join('');
+ $('#alarm').textContent=OCC>.92?'BED PRESSURE · OPEL 3':'NORMAL';$('#clk').textContent=new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}
+
+/* ================= 3D ward (photo-real) ================= */
+const host=$('#ward'),cv=$('#wcv'),wtip=$('#wtip'),wov=$('#wov');
+const SMALL=innerWidth<760,COARSE=matchMedia('(pointer:coarse)').matches;
+const R=new THREE.WebGLRenderer({canvas:cv,antialias:false,powerPreference:'high-performance'});
+R.setPixelRatio(Math.min(SMALL?1.5:2,devicePixelRatio));R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=.7;R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x10181d);
+const pmrem=new THREE.PMREMGenerator(R);scene.environment=pmrem.fromScene(new RoomEnvironment(),.04).texture;
+RectAreaLightUniformsLib.init();
+const cam=new THREE.PerspectiveCamera(40,1,.02,120);cam.position.set(0,6,22);
+const ctl=new OrbitControls(cam,cv);ctl.enableDamping=true;ctl.dampingFactor=.07;ctl.maxPolarAngle=Math.PI*.495;ctl.minDistance=.4;ctl.maxDistance=34;ctl.enableZoom=false;ctl.screenSpacePanning=true;if(COARSE)ctl.enabled=false;
+const rtw=new THREE.WebGLRenderTarget(4,4,{samples:SMALL?0:4,type:THREE.HalfFloatType});
+const comp=new EffectComposer(R,rtw);comp.addPass(new RenderPass(scene,cam));const bloom=new UnrealBloomPass(new THREE.Vector2(4,4),.5,.5,2.2);comp.addPass(bloom);comp.addPass(new OutputPass());
+const tex=(w,h,draw,rep)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;if(rep){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep[0],rep[1])}return t};
+const sh=o=>{o.castShadow=o.receiveShadow=true;return o};
+const mk=(g,m,x=0,y=0,z=0,p)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);(p||scene).add(o);return sh(o)};
+const RB=(w,h,d,r=.02,s=2)=>new RoundedBoxGeometry(w,h,d,s,r);
+/* shared materials */
+const MT={white:new THREE.MeshPhysicalMaterial({color:0xf3f5f6,roughness:.35,clearcoat:.5}),grey:new THREE.MeshStandardMaterial({color:0x8a949b,roughness:.4,metalness:.5}),dark:new THREE.MeshStandardMaterial({color:0x2b3035,roughness:.5,metalness:.3}),
+ chrome:new THREE.MeshStandardMaterial({color:0xdfe4e8,roughness:.12,metalness:1}),mattress:new THREE.MeshPhysicalMaterial({color:0x3f6a88,roughness:.55,sheen:.4}),sheet:new THREE.MeshStandardMaterial({color:0xf4f6f7,roughness:.85}),
+ blanket:new THREE.MeshStandardMaterial({color:0xa9c9dd,roughness:.9,side:THREE.DoubleSide}),panel:new THREE.MeshStandardMaterial({color:0xc9d6dc,roughness:.4}),wood:new THREE.MeshStandardMaterial({color:0xc8a27a,roughness:.55}),
+ scrub:new THREE.MeshStandardMaterial({color:0x2f7f8c,roughness:.8}),scrub2:new THREE.MeshStandardMaterial({color:0x27466b,roughness:.8}),bag:new THREE.MeshPhysicalMaterial({color:0xe8f4ff,transmission:.9,thickness:.01,roughness:.1,ior:1.4}),
+ green:new THREE.MeshStandardMaterial({color:0x2c9e6a,roughness:.35}),wall:new THREE.MeshStandardMaterial({color:0xdfe8e5,roughness:.92}),guard:new THREE.MeshStandardMaterial({color:0x8fc2b3,roughness:.5})};
+const monC=document.createElement('canvas');monC.width=256;monC.height=180;const mcx=monC.getContext('2d');const monT=new THREE.CanvasTexture(monC);monT.colorSpace=THREE.SRGBColorSpace;let mph=0;
+function drawMon(){mcx.fillStyle='#03100b';mcx.fillRect(0,0,256,180);const L=(col,y0,f,amp)=>{mcx.strokeStyle=col;mcx.lineWidth=3;mcx.beginPath();for(let x=0;x<190;x++){const p=((x/80)+mph)%1;mcx.lineTo(x,y0-f(p)*amp)}mcx.stroke()};
+ L('#3df07a',60,ecgF,40);L('#3fd8ff',112,pleF,22);L('#ffd84a',158,p=>Math.sin(p*6.283*.5),10);mcx.font='bold 36px monospace';mcx.fillStyle='#3df07a';mcx.fillText('78',196,58);mcx.fillStyle='#3fd8ff';mcx.fillText('97',196,112);mcx.fillStyle='#ffd84a';mcx.font='bold 26px monospace';mcx.fillText('16',204,160);monT.needsUpdate=true}
+const monM=new THREE.MeshBasicMaterial({map:monT,color:new THREE.Color(2.4,2.4,2.4)}),monA=new THREE.MeshBasicMaterial({map:monT,color:new THREE.Color(4,1.2,1.2)});
+const curtT=tex(512,256,(x,W,H)=>{for(let i=0;i<W;i++){const v=.85+.15*Math.sin(i/9);x.fillStyle=`rgb(${Math.round(150*v)},${Math.round(205*v)},${Math.round(200*v)})`;x.fillRect(i,0,1,H)}x.fillStyle='rgba(255,255,255,.25)';for(let k=0;k<40;k++){x.beginPath();x.arc(Math.random()*W,Math.random()*H,6,0,7);x.fill()}},[3,1]);
+const curtM=new THREE.MeshStandardMaterial({map:curtT,roughness:.9,side:THREE.DoubleSide,transparent:true,opacity:.96});
+/* geometry builders */
+function blanketGeo(){const g=new THREE.PlaneGeometry(1.06,1.35,24,30);g.rotateX(-Math.PI/2);const p=g.attributes.position;
+ for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),ax=Math.abs(x);const body=.16*Math.exp(-(x*x)/.045)*(z<.55?1:Math.max(0,1-(z-.55)*3))+.07*Math.exp(-((x+.12)**2)/.008)*Math.max(0,1-Math.abs(z-.45)*2)+.07*Math.exp(-((x-.12)**2)/.008)*Math.max(0,1-Math.abs(z-.45)*2);
+  let y=body;if(ax>.44)y-=(ax-.44)*2.4;p.setY(i,y)}g.computeVertexNormals();return g}
+const BG={blanket:blanketGeo(),base:RB(.82,.1,1.85,.02),deck:RB(.92,.05,2.0,.015),mat:RB(.9,.16,1.3,.06,3),matH:RB(.9,.16,.68,.06,3),pillow:RB(.62,.13,.38,.06,3),board:RB(.98,.46,.05,.02),rail:RB(.03,.13,.82,.012),
+ wheel:new THREE.CylinderGeometry(.06,.06,.04,20).rotateZ(Math.PI/2),col:RB(.12,.26,.12,.02),head:new THREE.SphereGeometry(.11,24,16),cab:RB(.44,.8,.44,.02),jug:new THREE.CylinderGeometry(.05,.045,.2,24),pole:new THREE.CylinderGeometry(.012,.012,1.95,10),
+ ivbag:RB(.14,.22,.03,.012),mon:RB(.34,.27,.08,.015),scr:new THREE.PlaneGeometry(.29,.2),arm:new THREE.CylinderGeometry(.015,.015,.4,8),unit:RB(1.5,.28,.09,.02),led:new THREE.BoxGeometry(1.3,.02,.01),table:RB(.75,.03,.42,.01)};
+function curtainGeo(frac){const pts=[],W=1.36,L=2.35,path=[[-W/2,0],[-W/2,L],[W/2,L],[W/2,0]],segs=[];let tot=0;for(let i=0;i<3;i++){const a=path[i],b=path[i+1],l=Math.hypot(b[0]-a[0],b[1]-a[1]);segs.push({a,b,l});tot+=l}
+ const use=tot*frac,N=Math.max(8,Math.round(use/.035)),g=new THREE.PlaneGeometry(1,1.9,N,4),p=g.attributes.position;
+ const at=d=>{for(const s of segs){if(d<=s.l){const t=d/s.l;return[s.a[0]+(s.b[0]-s.a[0])*t,s.a[1]+(s.b[1]-s.a[1])*t,(s.b[1]-s.a[1])/s.l,-(s.b[0]-s.a[0])/s.l]}d-=s.l}const s=segs[2];return[s.b[0],s.b[1],0,0]};
+ for(let i=0;i<p.count;i++){const u=p.getX(i)+.5,y=p.getY(i),d=u*use,[x,z,nx,nz]=at(d),f=Math.sin(d*55)*.03;p.setXYZ(i,x+nx*f,y+1.4,z+nz*f)}g.computeVertexNormals();return g}
+const CG={closed:curtainGeo(1),open:curtainGeo(.12)};
+function bedMesh(p,o){const g=new THREE.Group(),s=o.small?.78:1;
+ for(const x of [-.36,.36])for(const z of [-.8,.8])mk(BG.wheel,MT.dark,x*s,.06,z*s,g);mk(BG.base,MT.grey,0,.17,0,g).scale.set(s,1,s);for(const z of [-.45,.45])mk(BG.col,MT.grey,0,.3,z*s,g);
+ mk(BG.deck,MT.grey,0,.45,0,g).scale.set(s,1,s);mk(BG.mat,MT.mattress,0,.55,.32*s,g).scale.set(s,1,s);const hp=new THREE.Group();hp.position.set(0,.5,-.33*s);hp.rotation.x=o.icu?-.5:-.38;g.add(hp);mk(BG.matH,MT.mattress,0,.06,-.34*s,hp).scale.set(s,1,s);mk(BG.pillow,MT.sheet,0,.17,-.48*s,hp).scale.set(s,1,s);
+ mk(BG.board,MT.panel,0,.68,-1.02*s,g).scale.set(s,1,1);mk(BG.board,MT.panel,0,.62,1.02*s,g).scale.set(s,.8,1);
+ for(const x of [-.47,.47]){mk(BG.rail,MT.chrome,x*s,.75,-.45*s,g);if(o.small){mk(BG.rail,MT.chrome,x*s,.75,.4*s,g)}}
+ if(p.st==='occ'){const h=new THREE.Mesh(BG.head,new THREE.MeshStandardMaterial({color:p.skin,roughness:.6}));h.position.set(0,.26,-.52*s);h.scale.setScalar(o.small?.75:1);sh(h);hp.add(h);
+  const bl=new THREE.Mesh(BG.blanket,o.blanket);bl.position.set(0,.64,.24*s);bl.scale.set(s,1,s);sh(bl);g.add(bl)}
+ else{const sheet=new THREE.Mesh(RB(.88,.02,1.9,.01),p.st==='clean'?new THREE.MeshStandardMaterial({color:0xf6e3b8,roughness:.9}):MT.sheet);sheet.position.set(0,.64,.05);g.add(sheet)}
+ return g}
+const stC={occ:'#5aa9ff',home:'#34d3bd',clean:'#f6b23e',ready:'#ffffff'};
+const glowT=tex(256,256,(x,W,H)=>{const g=x.createRadialGradient(128,128,10,128,128,128);g.addColorStop(0,'rgba(255,255,255,.9)');g.addColorStop(.6,'rgba(255,255,255,.35)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,W,H)});
+function nurse(col){const g=new THREE.Group(),m=col?MT.scrub:MT.scrub2,skin=new THREE.MeshStandardMaterial({color:pick(['#f1c7a5','#a8714a','#d9a27c','#6f4a30']),roughness:.6});
+ const legs=[-.08,.08].map(x=>{const l=new THREE.Group();l.position.set(x,.88,0);g.add(l);mk(new THREE.CapsuleGeometry(.065,.62,4,10),m,0,-.42,0,l);mk(new THREE.BoxGeometry(.1,.06,.2),MT.white,0,-.86,.04,l);return l});
+ mk(new THREE.CapsuleGeometry(.17,.42,6,14),m,0,1.2,0,g).scale.set(1,1,.72);const arms=[-.23,.23].map(x=>{const a=new THREE.Group();a.position.set(x,1.44,0);g.add(a);mk(new THREE.CapsuleGeometry(.05,.46,4,10),m,0,-.25,0,a);mk(new THREE.SphereGeometry(.05,12,8),skin,0,-.54,0,a);return a});
+ mk(new THREE.CylinderGeometry(.05,.06,.08,12),skin,0,1.58,0,g);mk(new THREE.SphereGeometry(.115,20,14),skin,0,1.71,0,g);mk(new THREE.SphereGeometry(.12,20,10,0,Math.PI*2,0,Math.PI*.55),new THREE.MeshStandardMaterial({color:pick([0x2a1d14,0x4b3422,0x111111]),roughness:.8}),0,1.73,-.01,g);
+ return{g,legs,arms}}
+
+let ward=null,wg=null,beds=[],nurses=[],sel=null,hover=null,WID=20,acu=false,ak=0,lightsT=[];
+function buildWard(i){if(wg){scene.remove(wg);wg.traverse(o=>{if(o.geometry&&!Object.values(BG).includes(o.geometry)&&o.geometry!==CG.closed&&o.geometry!==CG.open)o.geometry.dispose()})}
+ ward=WARDS[i];sel=null;wg=new THREE.Group();scene.add(wg);beds=[];nurses=[];wov.textContent='';
+ const n=ward.beds,per=Math.ceil(n/2),icu=!!ward.icu,small=ward.n==='Paediatrics',sp=icu?3.4:2.45;WID=per*sp+3;const D=icu?9.4:8.6,HT=3.1,Z=D/2-1.15;
+ const vinyl=tex(1024,1024,(x,W,H)=>{x.fillStyle='#b9c7ce';x.fillRect(0,0,W,H);for(let k=0;k<26000;k++){x.fillStyle=`rgba(${120+rnd()*100},${130+rnd()*90},${140+rnd()*80},${.18+rnd()*.25})`;x.fillRect(rnd()*W,rnd()*H,1+rnd()*2,1+rnd()*2)}
+  x.strokeStyle='rgba(120,140,150,.18)';x.lineWidth=2;for(let k=0;k<=W;k+=256){x.beginPath();x.moveTo(k,0);x.lineTo(k,H);x.stroke()}},[WID/3,D/3]);
+ const fl=new THREE.Mesh(new THREE.PlaneGeometry(WID,D),new THREE.MeshPhysicalMaterial({map:vinyl,roughness:.32,clearcoat:.6,clearcoatRoughness:.15}));fl.rotation.x=-Math.PI/2;fl.receiveShadow=true;wg.add(fl);
+ const lane=new THREE.Mesh(new THREE.PlaneGeometry(WID-1,.08),new THREE.MeshStandardMaterial({color:0x4aa3c9,roughness:.4}));lane.rotation.x=-Math.PI/2;lane.position.set(0,.002,-.9);wg.add(lane);const lane2=lane.clone();lane2.position.z=.9;wg.add(lane2);
+ const bw=new THREE.Mesh(new THREE.PlaneGeometry(WID,HT),MT.wall);bw.position.set(0,HT/2,-D/2);bw.receiveShadow=true;wg.add(bw);const lw=new THREE.Mesh(new THREE.PlaneGeometry(D,HT),MT.wall);lw.rotation.y=Math.PI/2;lw.position.set(-WID/2,HT/2,0);lw.receiveShadow=true;wg.add(lw);
+ const rw=lw.clone();rw.rotation.y=-Math.PI/2;rw.position.x=WID/2;wg.add(rw);
+ mk(new THREE.BoxGeometry(WID,.22,.03),MT.guard,0,1.0,-D/2+.015,wg);mk(new THREE.BoxGeometry(WID,1.15,.12),MT.wall,0,.575,D/2-.06,wg);mk(new THREE.BoxGeometry(WID,.05,.16),MT.panel,0,1.17,D/2-.06,wg);
+ 
+ const ceil=new THREE.Mesh(new THREE.PlaneGeometry(WID,D),new THREE.MeshStandardMaterial({color:0xf2f4f4,roughness:1,emissive:0x8f9799,emissiveIntensity:.25}));ceil.rotation.x=Math.PI/2;ceil.position.y=HT;wg.add(ceil);
+ const sky=tex(256,128,(x,W,H)=>{const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#bcd9ee');g.addColorStop(1,'#f2f6f1');x.fillStyle=g;x.fillRect(0,0,W,H)});
+ for(let k=0;k<per;k++){const wx=-WID/2+1.5+k*sp+sp/2;const win=new THREE.Mesh(new THREE.PlaneGeometry(sp*.62,.75),new THREE.MeshBasicMaterial({map:sky,color:new THREE.Color(2.6,2.6,2.6)}));win.position.set(wx,2.45,-D/2+.01);wg.add(win);mk(new THREE.BoxGeometry(sp*.64,.04,.06),MT.white,wx,2.06,-D/2+.03,wg)}
+ for(let x=-WID/2+2;x<WID/2-1;x+=3.2)for(const z of [-D/4,D/4-.4]){const pnl=new THREE.Mesh(new THREE.PlaneGeometry(1.2,.6),new THREE.MeshBasicMaterial({color:new THREE.Color(2.6,2.6,2.55)}));pnl.rotation.x=Math.PI/2;pnl.position.set(x,HT-.005,z);wg.add(pnl)}
+ const ra=new THREE.RectAreaLight(0xf4f8ff,.8,WID-2,D-2);ra.position.set(0,HT-.02,0);ra.rotation.x=-Math.PI/2;wg.add(ra);
+ const sun=new THREE.DirectionalLight(0xfff2de,1.5);sun.position.set(-4,9,-12);sun.target.position.set(0,0,0);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-WID/2-2,right:WID/2+2,top:8,bottom:-8,near:1,far:40});sun.shadow.bias=-.0003;sun.shadow.normalBias=.02;wg.add(sun,sun.target);
+ wg.add(new THREE.HemisphereLight(0xffffff,0x7f8f98,.25));
+ /* sign */
+ const sg=tex(1024,192,(x,W,H)=>{x.fillStyle='#0b5cad';x.fillRect(0,0,W,H);x.fillStyle='#fff';x.font='700 96px "Public Sans",sans-serif';x.textBaseline='middle';x.fillText(ward.n.toUpperCase(),48,H/2+4);x.font='600 48px "Public Sans",sans-serif';x.textAlign='right';x.fillText(`${n} beds`,W-48,H/2+4)});
+ const sgn=new THREE.Mesh(new THREE.PlaneGeometry(2.6,.49),new THREE.MeshStandardMaterial({map:sg,roughness:.4}));sgn.position.set(-WID/2+2.2,HT-.45,-D/2+.02);wg.add(sgn);
+ /* nurses' station */
+ const ns=new THREE.Group();mk(RB(3.6,1.05,.6,.03),MT.white,0,.525,0,ns);mk(RB(3.8,.05,.72,.02),MT.wood,0,1.07,0,ns);mk(RB(.6,1.05,1.6,.03),MT.white,-1.5,.525,-.5,ns);mk(RB(.6,1.05,1.6,.03),MT.white,1.5,.525,-.5,ns);
+ const bbT=tex(512,320,(x,W,H)=>{x.fillStyle='#0b1a24';x.fillRect(0,0,W,H);x.fillStyle='#9fd8ff';x.font='700 30px "Public Sans",sans-serif';x.fillText('BED BOARD · '+ward.n.toUpperCase(),20,42);ward.P.forEach((p,k)=>{const c=p.st!=='occ'?(p.st==='clean'?'#f6b23e':'#cfd8dc'):p.news>=7?'#ff5a5f':p.news>=5?'#f6b23e':p.home?'#34d3bd':'#5aa9ff';x.fillStyle=c;x.fillRect(20+(k%8)*60,70+Math.floor(k/8)*76,52,60);x.fillStyle='#0b1a24';x.font='700 22px sans-serif';x.fillText(String(k+1),34+(k%8)*60,108+Math.floor(k/8)*76)})});
+ for(const x of [-.9,.6]){mk(RB(.62,.4,.04,.01),MT.dark,x,1.38,-.12,ns);const s=new THREE.Mesh(new THREE.PlaneGeometry(.57,.35),new THREE.MeshBasicMaterial({map:x<0?bbT:monT,color:new THREE.Color(2,2,2)}));s.position.set(x,1.38,-.098);ns.add(s);mk(new THREE.CylinderGeometry(.02,.02,.2,8),MT.dark,x,1.15,-.14,ns)}
+ for(const x of [-1,.8]){const ch=new THREE.Group();mk(RB(.46,.08,.46,.02),MT.dark,0,.5,0,ch);mk(RB(.46,.5,.06,.02),MT.dark,0,.8,.22,ch);mk(new THREE.CylinderGeometry(.03,.03,.4,8),MT.chrome,0,.27,0,ch);mk(new THREE.CylinderGeometry(.25,.25,.03,5),MT.dark,0,.06,0,ch);ch.position.set(x,0,-.75);ch.rotation.y=.3;ns.add(ch)}
+ ns.rotation.y=0;ns.position.set(icu?0:-.5,0,0);wg.add(ns);
+ /* beds */
+ const blanketM=new THREE.MeshStandardMaterial({color:ward.n==='Paediatrics'?0xf7c9c0:ward.n==='Maternity'?0xf1d6e6:0x86b2d0,roughness:.9,side:THREE.DoubleSide});
+ ward.P.forEach((p,k)=>{const row=k<per?0:1,col=row?k-per:k,x=-WID/2+1.5+col*sp+sp/2,zb=row?Z:-Z,g=new THREE.Group();g.position.set(x,0,zb);if(row)g.rotation.y=Math.PI;wg.add(g);
+  g.add(bedMesh(p,{small,icu,blanket:blanketM}));
+  /* wall unit, monitor, IV, cabinet */
+  if(!row){mk(BG.unit,MT.panel,0,1.45,-1.12,g);const led=new THREE.Mesh(BG.led,new THREE.MeshBasicMaterial({color:new THREE.Color(3,2.8,2.4)}));led.position.set(0,1.6,-1.07);g.add(led);
+   for(const dx of [-.5,-.35,.35,.5])mk(new THREE.BoxGeometry(.08,.08,.02),MT.white,dx,1.42,-1.07,g);mk(new THREE.CylinderGeometry(.025,.025,.1,12),MT.green,-.15,1.36,-1.05,g)}
+  else{mk(new THREE.BoxGeometry(1.5,.08,.05),MT.panel,0,1.1,-1.12,g)}
+  const mon=new THREE.Group();mk(BG.mon,MT.dark,0,0,0,mon);const sc=new THREE.Mesh(BG.scr,p.st==='occ'&&p.news>=7?monA:monM);sc.position.z=.041;mon.add(sc);mk(BG.arm,MT.chrome,-.18,0,-.08,mon).rotation.z=Math.PI/2;mon.position.set(.62,row?1.4:1.86,-1.0);mon.rotation.y=-.45;mon.visible=p.st==='occ';g.add(mon);
+  const iv=new THREE.Group();mk(BG.pole,MT.chrome,0,.98,0,iv);mk(new THREE.CylinderGeometry(.22,.22,.03,5),MT.grey,0,.05,0,iv);mk(BG.ivbag,MT.bag,.08,1.78,0,iv);
+  if(p.st==='occ'){const tube=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(.08,1.66,0),new THREE.Vector3(.2,1.1,.15),new THREE.Vector3(.5,.8,.35),new THREE.Vector3(.62,.72,.55)]),24,.004,6),MT.bag);iv.add(tube)}
+  iv.position.set(-.68,0,-.75);iv.visible=p.st==='occ'&&(icu||rnd()<.6);g.add(iv);
+  const cab=mk(BG.cab,MT.white,.82,.4,-.62,g);mk(new THREE.BoxGeometry(.4,.005,.01),MT.grey,.82,.55,-.4,g);mk(BG.jug,MT.bag,.78,.9,-.66,g);
+  if(icu&&p.st==='occ'){const v=new THREE.Group();mk(RB(.42,.9,.4,.03),MT.white,0,.65,0,v);const vs=new THREE.Mesh(new THREE.PlaneGeometry(.3,.22),monM);vs.position.set(0,.95,.205);v.add(vs);for(const dx of [-.15,.15])for(const dz of [-.15,.15])mk(new THREE.CylinderGeometry(.04,.04,.03,12).rotateZ(Math.PI/2),MT.dark,dx,.05,dz,v);v.position.set(-1.05,0,-.35);v.rotation.y=.5;g.add(v)}
+  const cur=new THREE.Mesh(p.iso?CG.closed:CG.open,curtM);cur.position.set(0,0,-1.1);if(!p.iso)cur.scale.x=1;g.add(cur);const trk=new THREE.Mesh(new THREE.TorusGeometry(.01,.01,4,4),MT.chrome);g.add(trk);
+  mk(new THREE.BoxGeometry(1.38,.02,.02),MT.chrome,0,2.36,1.25,g);mk(new THREE.BoxGeometry(.02,.02,2.35),MT.chrome,-.68,2.36,.07,g);mk(new THREE.BoxGeometry(.02,.02,2.35),MT.chrome,.68,2.36,.07,g);
+  if(p.iso){const s=new THREE.Mesh(new THREE.PlaneGeometry(.36,.16),new THREE.MeshBasicMaterial({color:new THREE.Color(2.4,1.6,.4)}));s.position.set(0,2.1,1.26);g.add(s)}
+  const st=p.st==='occ'?(p.home?'home':'occ'):p.st;const glow=new THREE.Mesh(new THREE.PlaneGeometry(2.0,2.9),new THREE.MeshBasicMaterial({map:glowT,color:new THREE.Color(stC[st]),transparent:true,opacity:.28,depthWrite:false}));glow.rotation.x=-Math.PI/2;glow.position.y=.004;g.add(glow);
+  let beacon=null,halo=null;if(p.st==='occ'&&p.news>=5){const c=p.news>=7?new THREE.Color(4,.15,.2):new THREE.Color(3.4,1.6,.2);beacon=new THREE.Mesh(new THREE.SphereGeometry(.07,20,14),new THREE.MeshBasicMaterial({color:c}));beacon.position.set(0,2.05,-1.08);g.add(beacon);
+   halo=new THREE.Mesh(new THREE.RingGeometry(1.25,1.45,64),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.6,depthWrite:false}));halo.rotation.x=-Math.PI/2;halo.position.y=.006;g.add(halo)}
+  const hit=new THREE.Mesh(new THREE.BoxGeometry(1.3,1.3,2.4),new THREE.MeshBasicMaterial({visible:false}));hit.position.y=.65;g.add(hit);
+  const beam=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,1,24,1,true),new THREE.MeshBasicMaterial({color:new THREE.Color(p.st!=='occ'?'#9aa7ad':p.news>=7?'#ff4b4b':p.news>=5?'#f6b23e':'#34d3bd').multiplyScalar(2.4),transparent:true,opacity:.8,side:THREE.DoubleSide,depthWrite:false}));beam.position.set(0,.9,0);beam.visible=false;g.add(beam);
+  const lab=document.createElement('div');lab.className='bl';lab.style.opacity=0;lab.innerHTML=p.st==='occ'?`Bed ${p.bed} · NEWS2 <b>${p.news}</b>`:`Bed ${p.bed} · ${p.st==='clean'?'cleaning':'ready'}`;wov.appendChild(lab);
+  const b={g,hit,beacon,halo,p,x,z:zb,row,beam,lab,hh:p.st==='occ'?.25+p.news*.22:.12};hit.userData.b=b;beds.push(b)});
+ for(let k=0;k<(icu?4:3);k++){const nn=nurse(k%2===0);nn.g.position.set((rnd()-.5)*6,0,rnd()<.5?-.9:.9);wg.add(nn.g);nurses.push({...nn,t:null,wait:rnd()*2,ph:rnd()*6})}
+ /* plants + sanitizer */
+ const pot=new THREE.Group();mk(new THREE.CylinderGeometry(.22,.18,.5,24),MT.white,0,.25,0,pot);for(let k=0;k<12;k++){const l=mk(new THREE.SphereGeometry(.18,10,8),new THREE.MeshStandardMaterial({color:0x3f7a46,roughness:.7}),Math.sin(k)*.15,.7+k*.04,Math.cos(k*1.7)*.15,pot);l.scale.set(.6,1.3,.3);l.rotation.set(k,k*2,0)}pot.position.set(WID/2-.6,0,-D/2+.6);wg.add(pot);
+ $$('#tabs button').forEach((b,j)=>b.setAttribute('aria-pressed',j===i));SHOTS=shots();$('#shots').innerHTML=SHOTS.map((s,j)=>`<button class="glass" type="button" data-i="${j}" aria-pressed="${j===0}">${s[0]}</button>`).join('');
+ flyTo(SHOTS[0][1],SHOTS[0][2],started?1.6:3.2);board();pcard(null)}
+/* camera shots */
+let SHOTS=[],tw=null;const ease=k=>k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
+function shots(){const icu=!!ward.icu,D=icu?9.4:8.6,f=cam.aspect<1?1.6:1;const al=beds.filter(b=>b.p.st==='occ').sort((a,b)=>b.p.news-a.p.news)[0],iso=beds.find(b=>b.p.iso)||beds[0];const near=b=>[b.x+2.2,2.3,b.z+(b.row?-3.3:3.3)];
+ return[['Ward overview',[WID*.32*f,WID*.28*f+3,WID*.42*f+4],[0,.6,0]],["Nurses' station",[2.2,1.75,2.6],[0,1,0]],['Sickest patient',near(al),[al.x,.8,al.z]],['Isolation',near(iso),[iso.x,1,iso.z]],['Along the ward',[-WID/2+.8,1.7,0],[WID/2,1,0]]]}
+function flyTo(p,t,dur=1.6){tw={p0:cam.position.clone(),t0:ctl.target.clone(),p1:new THREE.Vector3(...p),t1:new THREE.Vector3(...t),s:performance.now(),d:RM?1:dur*1000}}
+$('#shots').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const s=SHOTS[+b.dataset.i];$$('#shots button').forEach(x=>x.setAttribute('aria-pressed',x===b));flyTo(s[1],s[2])});
+$('#acuBtn').onclick=e=>{acu=!acu;e.currentTarget.setAttribute('aria-pressed',acu);if(acu)flyTo(SHOTS[0][1],SHOTS[0][2])};
+$('#explore').onclick=e=>{const on=e.currentTarget.getAttribute('aria-pressed')!=='true';e.currentTarget.setAttribute('aria-pressed',on);e.currentTarget.textContent=on?'Done exploring':'Explore in 3D';ctl.enabled=on;cv.style.touchAction=on?'none':'pan-y'};
+if(COARSE)cv.style.touchAction='pan-y';
+/* pointer */
+const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();let down=null;
+cv.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY};if(!COARSE)ctl.enableZoom=true});
+host.addEventListener('pointerleave',()=>{ctl.enableZoom=false;hover=null;wtip.style.opacity=0});
+const hitAt=e=>{const r=cv.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(ndc,cam);const h=ray.intersectObjects(beds.map(b=>b.hit))[0];return h?h.object.userData.b:null};
+cv.addEventListener('pointermove',e=>{hover=hitAt(e);cv.style.cursor=hover?'pointer':'grab';const r=cv.getBoundingClientRect();if(hover){const p=hover.p;wtip.textContent=p.st==='occ'?`Bed ${p.bed} · ${p.d} · NEWS2 ${p.news}`:`Bed ${p.bed} · ${p.st==='clean'?'being cleaned':'ready for next patient'}`;wtip.style.left=Math.min(e.clientX-r.left+14,r.width-240)+'px';wtip.style.top=(e.clientY-r.top-34)+'px';wtip.style.opacity=1}else wtip.style.opacity=0});
+cv.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down.x,e.clientY-down.y)>5)return;const b=hitAt(e);if(b)selectBed(b)});
+function selectBed(b){sel=b;pcard(b.p);flyTo([b.x+1.5,1.8,b.z+(b.row?-2.2:2.2)],[b.x,.75,b.z])}
+const ro=new ResizeObserver(()=>{const w=host.clientWidth,h=host.clientHeight;R.setSize(w,h,false);comp.setSize(w,h);cam.aspect=w/h;cam.fov=cam.aspect<1?56:40;cam.updateProjectionMatrix()});ro.observe(host);
+let vis3=true;new IntersectionObserver(es=>vis3=es[0].isIntersecting).observe(host);
+const pv=new THREE.Vector3();
+function project(v,el){pv.copy(v).project(cam);if(pv.z>1){el.style.display='none';return}el.style.display='';el.style.transform=`translate(${(pv.x*.5+.5)*host.clientWidth}px,${(-pv.y*.5+.5)*host.clientHeight}px) translate(-50%,-100%)`}
+let last=performance.now(),started=false;
+function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;monitor(now);
+ mph+=dt*1.3;if(Math.floor(now/60)%2===0)drawMon();
+ if(tw){const k=Math.min(1,(now-tw.s)/tw.d),e=ease(k);cam.position.lerpVectors(tw.p0,tw.p1,e);ctl.target.lerpVectors(tw.t0,tw.t1,e);if(k>=1)tw=null}ctl.update();
+ ak+=((acu?1:0)-ak)*(RM?1:.06);R.toneMappingExposure=.7-ak*.45;
+ const pulse=.5+.5*Math.sin(now/170);monA.color.setRGB(2+pulse*3,.8,.8);
+ for(const b of beds){if(b.beacon){b.beacon.scale.setScalar(.8+pulse*.6);b.halo.material.opacity=.2+pulse*.6;b.halo.scale.setScalar(1+pulse*.06)}
+  b.beam.visible=ak>.02;if(b.beam.visible){const h=b.hh*ease(Math.min(1,ak*1.2));b.beam.scale.y=Math.max(.001,h*2.2);b.beam.position.y=.9+h*1.1}
+  if(ak>.3&&(b.p.st!=='occ'?false:b.p.news>=5)){const tv=b.g.localToWorld(new THREE.Vector3(0,.9+b.hh*2.2+.15,0));project(tv,b.lab);b.lab.style.opacity=Math.min(1,(ak-.3)*2)}else b.lab.style.opacity=0}
+ for(const n of nurses){if(RM)break;let moving=false;if(!n.t){n.wait-=dt;if(n.wait<=0){const b=pick(beds),lz=b.row?.9:-.9;n.t=[new THREE.Vector3(n.g.position.x,0,lz),new THREE.Vector3(b.x+.9,0,lz),new THREE.Vector3(b.x+.9,0,b.z+(b.row?-1.3:1.3))];n.i=0}}
+  else{const d=n.t[n.i].clone().sub(n.g.position);d.y=0;const l=d.length();if(l<.05){n.i++;if(n.i>=n.t.length){n.t=null;n.wait=2+rnd()*4}}else{moving=true;d.normalize().multiplyScalar(Math.min(l,dt*1.15));n.g.position.add(d);const ry=Math.atan2(d.x,d.z);n.g.rotation.y+=Math.atan2(Math.sin(ry-n.g.rotation.y),Math.cos(ry-n.g.rotation.y))*.15}}
+  n.ph+=dt*(moving?8:0);const sw=moving?Math.sin(n.ph)*.5:0;n.legs[0].rotation.x=sw;n.legs[1].rotation.x=-sw;n.arms[0].rotation.x=-sw*.7;n.arms[1].rotation.x=sw*.7}
+ if(!vis3&&started)return;comp.render();if(!started){started=true;$('#wload').classList.add('out')}}
+/* board + patient card */
+function board(){const P=ward.P,o=P.filter(p=>p.st==='occ'),h=o.filter(p=>p.home),c=P.filter(p=>p.st==='clean'),r=P.filter(p=>p.st==='ready'),al=o.filter(p=>p.news>=5).sort((a,b)=>b.news-a.news),iso=o.filter(p=>p.iso);
+ $('#wtag').innerHTML=`<b>${esc(ward.n)}</b> · ${o.length}/${ward.beds} occupied · ${iso.length} in isolation`;$('#bTitle').textContent='Bed board · '+ward.n;
+ const over=o.filter(p=>p.day>p.e*1.3);$('#bIns').textContent=`${h.length} patients can go home today and ${c.length+r.length} beds will be ready soon. ${over.length} patients are staying 30% longer than expected.`;
+ $('#cnt').innerHTML=[['Occupied',`${o.length}/${ward.beds}`],['Going home today',h.length],['Being cleaned',c.length],['Ready now',r.length]].map(x=>`<div><small>${x[0]}</small><b>${x[1]}</b></div>`).join('');
+ $('#det').innerHTML=al.length?al.map(p=>`<li class="${p.news<7?'a':''}" data-b="${p.bed}" tabindex="0"><span>Bed ${p.bed} · ${esc(p.d)}</span><b class="n">NEWS2 ${p.news}</b></li>`).join(''):'<li class="a" style="cursor:default">No patients above 4 on this ward.</li>'}
+$('#det').addEventListener('click',e=>{const li=e.target.closest('[data-b]');if(li){const b=beds.find(x=>x.p.bed===+li.dataset.b);selectBed(b);host.scrollIntoView({behavior:RM?'auto':'smooth',block:'center'})}});
+$('#det').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.closest('[data-b]'))e.target.click()});
+const band=n=>n>=7?['#d12c2c','Emergency response']:n>=5?['#c97a00','Urgent review']:n>=1?['#0a8577','Routine monitoring']:['#0a8577','Low'];
+function pcard(p){const el=$('#pcard');if(!p){el.innerHTML='<p class="empty">Click a bed in the ward to see the patient card.</p>';return}
+ if(p.st!=='occ'){el.innerHTML=`<div class="pchead"><b>Bed ${p.bed}</b></div><p class="empty">${p.st==='clean'?'Being cleaned after discharge. Ready in about 45 minutes.':'Clean and ready for the next admission.'}</p>`;return}
+ const [c,l]=band(p.news),dd=Math.max(0,Math.round(p.e-p.day)),dis=p.home?'Today':fmtD(dAt(Math.max(1,dd)));
+ el.innerHTML=`<div class="pchead"><b>Bed ${p.bed} · ${p.id}</b><span class="news" style="background:${c}">NEWS2 ${p.news}</span></div><div class="pc">
+ <div class="r"><span>Patient</span><b>${p.sex}, ${p.age<1?'under 1':p.age<18?p.age+' years':Math.floor(p.age/10)*10+'–'+(Math.floor(p.age/10)*10+9)}</b></div>
+ <div class="r"><span>Condition</span><b>${esc(p.d)}</b></div><div class="r"><span>Day of stay</span><b>Day ${p.day} · expected ${p.e} d</b></div>
+ <div class="r"><span>Monitoring</span><b>${l}</b></div><div class="r"><span>Likely discharge</span><b>${dis}</b></div>
+ <div class="r"><span>30-day readmission risk</span><b>${Math.round(p.risk*100)}%</b></div><div class="r"><span>Main reasons</span><b>${p.why.map(esc).join(', ')}</b></div>${p.iso?'<div class="r"><span>Infection control</span><b>Isolation, curtain drawn</b></div>':''}</div>`}
+$('#tabs').innerHTML=WARDS.map((w,i)=>`<button type="button" aria-pressed="${i===0}" data-i="${i}">${w.n}</button>`).join('');
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){sd=500+ +b.dataset.i;buildWard(+b.dataset.i)}});
+
+/* ================= charts ================= */
+const figs=[];const fig=(id,fn)=>{const s=$('#'+id);const d=()=>{if(s.clientWidth){fn(s,s.clientWidth,s.clientHeight);animPrep(s)}};figs.push(d);new ResizeObserver(d).observe(s)};
+const C=()=>({blue:cssv('--blue'),teal:cssv('--teal'),amb:cssv('--amb'),red:cssv('--red'),line:cssv('--line'),mut:cssv('--mut'),ink:cssv('--ink')});
+/* sankey */
+const SRC=['Ambulance','Walk-in','GP or 111'],TRI=['Resus','Majors','Minors','Children'],OUT=['Admitted','Sent home','Transferred','Left before seen'];
+const F1=[[6,58,6,8],[0,26,66,20],[0,8,14,2]],F2=[[5,0,1,0],[46,41,3,2],[4,76,0,6],[7,21,2,0]];
+fig('f-flow',(s,W,H)=>{const c=C(),cols=[SRC,TRI,OUT],tot=214,pad=8,nw=12,top=8,bot=8,xs=[110,W/2-nw/2,W-130];
+ const vals=[F1.map(r=>r.reduce((a,b)=>a+b,0)),TRI.map((_,j)=>F1.reduce((a,r)=>a+r[j],0)),OUT.map((_,j)=>F2.reduce((a,r)=>a+r[j],0))];
+ const sc=(H-top-bot-pad*3)/tot,nodes=vals.map(v=>{let y=top;return v.map(x=>{const n={y,h:x*sc};y+=x*sc+pad;return n})});
+ const colr=[c.blue,c.teal,'#8b9db0'],oc=[c.red,c.teal,c.amb,'#8b9db0'];let out='';
+ const link=(x0,y0,x1,y1,w,col)=>`<path d="M${x0},${y0+w/2}C${(x0+x1)/2},${y0+w/2} ${(x0+x1)/2},${y1+w/2} ${x1},${y1+w/2}" stroke="${col}" stroke-opacity=".32" stroke-width="${Math.max(1,w)}" fill="none"/>`;
+ const o1=nodes[0].map(n=>n.y),i1=nodes[1].map(n=>n.y);F1.forEach((r,i)=>r.forEach((v,j)=>{if(!v)return;const w=v*sc;out+=link(xs[0]+nw,o1[i],xs[1],i1[j],w,colr[0]);o1[i]+=w;i1[j]+=w}));
+ const o2=nodes[1].map(n=>n.y),i2=nodes[2].map(n=>n.y);F2.forEach((r,i)=>r.forEach((v,j)=>{if(!v)return;const w=v*sc;out+=link(xs[1]+nw,o2[i],xs[2],i2[j],w,oc[j]);o2[i]+=w;i2[j]+=w}));
+ cols.forEach((names,ci)=>names.forEach((nm,k)=>{const n=nodes[ci][k],col=ci===2?oc[k]:colr[ci];out+=`<rect x="${xs[ci]}" y="${n.y}" width="${nw}" height="${Math.max(2,n.h)}" rx="3" fill="${col}"/>`;
+  const tx=ci===0?xs[0]-8:ci===2?xs[2]+nw+8:xs[1]+nw+8,an=ci===0?'end':'start';if(W>500||ci!==1)out+=`<text x="${tx}" y="${n.y+n.h/2+4}" font-size="${W<520?11:13}" text-anchor="${an}">${nm} <tspan opacity=".6">${vals[ci][k]}</tspan></text>`}));
+ s.innerHTML=out});
+$('#i-flow').textContent=`214 arrivals in 24 hours: 62 admitted (29%), and the Majors stream produced 74% of those admissions.`;
+/* 4h */
+fig('f-four',(s,W,H)=>{const c=C(),L=34,B=22,T=10,bw=(W-L-6)/FOUR.length,y=v=>T+(1-(v-.5)/.5)*(H-T-B);let o=[.6,.8,1].map(v=>`<line x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="${c.line}"/><text x="${L-6}" y="${y(v)+4}" font-size="11" text-anchor="end" opacity=".6">${v*100}%</text>`).join('');
+ FOUR.forEach((d,i)=>{o+=`<rect class="gy" style="--i:${i}" x="${L+i*bw+1}" y="${y(d.v)}" width="${bw-2}" height="${H-B-y(d.v)}" rx="2" fill="${d.d.getDay()===1?c.amb:c.blue}" opacity="${d.d.getDay()===1?1:.75}"/>`;if(i%7===0)o+=`<text x="${L+i*bw}" y="${H-6}" font-size="11" opacity=".6">${d.d.getDate()}/${d.d.getMonth()+1}</text>`});
+ o+=`<line x1="${L}" x2="${W}" y1="${y(.95)}" y2="${y(.95)}" stroke="${c.red}" stroke-dasharray="4 4"/><text x="${W}" y="${y(.95)-5}" font-size="11" text-anchor="end" fill="${c.red}">Target 95%</text>`;s.innerHTML=o});
+{const avg=FOUR.reduce((a,d)=>a+d.v,0)/28,mon=FOUR.filter(d=>d.d.getDay()===1),ma=mon.reduce((a,d)=>a+d.v,0)/mon.length;$('#i-four').textContent=`${Math.round(avg*100)}% seen within 4 hours over 28 days, against a 95% target. Mondays (amber) are worst at ${Math.round(ma*100)}%.`}
+/* heat */
+const TOM=(TODAY.getDay()+7)%7;
+{let b=[0,0,0];HEAT.forEach((r,i)=>r.forEach((v,h)=>{if(v>b[0])b=[v,i,h]}));$('#i-heat').textContent=`Busiest hour: ${DAYM[b[1]]} at ${b[2]}:00, averaging ${b[0].toFixed(0)} arrivals. An extra triage nurse from 09:00 to 14:00 covers the peak.`}
+/* admissions */
+let FC=fcast(ADM);
+fig('f-adm',(s,W,H)=>{const c=C(),L=34,B=22,T=10,S=ADM,F=FC.out,n=S.length+F.length,x=i=>L+i/(n-1)*(W-L-8),all=[...S.map(d=>d.v),...F.map(d=>d.hi)],mx=Math.max(...all)*1.05,mn=Math.min(...S.map(d=>d.v),...F.map(d=>d.lo))*.9,y=v=>T+(1-(v-mn)/(mx-mn))*(H-T-B);
+ let o='';[0,.5,1].forEach(k=>{const v=mn+(mx-mn)*k;o+=`<line x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="${c.line}"/><text x="${L-6}" y="${y(v)+4}" font-size="11" text-anchor="end" opacity=".6">${Math.round(v)}</text>`});
+ const up=F.map((d,i)=>`${x(S.length+i)},${y(d.hi)}`),dn=F.map((d,i)=>`${x(S.length+i)},${y(d.lo)}`).reverse();o+=`<polygon points="${x(S.length-1)},${y(S[S.length-1].v)} ${up.join(' ')} ${dn.join(' ')}" fill="${c.amb}" opacity=".22"/>`;
+ o+=`<path d="${S.map((d,i)=>(i?'L':'M')+x(i)+','+y(d.v)).join('')}" fill="none" stroke="${c.blue}" stroke-width="2"/>`;
+ o+=`<path d="M${x(S.length-1)},${y(S[S.length-1].v)}${F.map((d,i)=>'L'+x(S.length+i)+','+y(d.v)).join('')}" fill="none" stroke="${c.amb}" stroke-width="2.4" stroke-dasharray="5 4"/>`;
+ o+=`<line x1="${x(S.length-1)}" x2="${x(S.length-1)}" y1="${T}" y2="${H-B}" stroke="${c.ink}" opacity=".3"/><text x="${x(S.length-1)+4}" y="${T+10}" font-size="11" opacity=".7">Today</text>`;
+ for(let i=0;i<n;i+=14){const d=i<S.length?S[i].d:F[i-S.length].d;o+=`<text x="${x(i)}" y="${H-6}" font-size="11" opacity=".6">${d.getDate()}/${d.getMonth()+1}</text>`}s.innerHTML=o});
+const admIns=()=>{const f=FC.out.reduce((a,d)=>a+d.v,0)/14,p=ADM.slice(-14).reduce((a,d)=>a+d.v,0)/14,mx=FC.out.reduce((a,d)=>d.v>a.v?d:a);$('#i-adm').textContent=`Admissions are forecast to average ${f.toFixed(0)} a day over the next 14 days (${f>=p?'+':''}${Math.round((f/p-1)*100)}% on the last fortnight), peaking ${fmtD(mx.d)} at about ${Math.round(mx.v)}.`};admIns();
+/* LOS */
+const LOS=[['Hip fracture',12.4,8,17,9.5],['Stroke',9.6,6,14,8],['Sepsis',8.2,5,12,8],['Heart failure',7.1,4,10,6],['Pneumonia',5.9,3.5,8,5],['COPD flare-up',4.6,3,7,4.5],['Elective surgery',2.3,1,3.5,2.5],['Bronchiolitis (RSV)',2.6,1.5,3.5,2.5]];
+fig('f-los',(s,W,H)=>{const c=C(),L=W<480?112:140,R=10,T=6,rh=(H-T-20)/LOS.length,mx=18,x=v=>L+v/mx*(W-L-R);let o='';
+ [0,5,10,15].forEach(v=>o+=`<line x1="${x(v)}" x2="${x(v)}" y1="${T}" y2="${H-18}" stroke="${c.line}"/><text x="${x(v)}" y="${H-4}" font-size="11" text-anchor="middle" opacity=".6">${v} d</text>`);
+ LOS.forEach((r,i)=>{const yy=T+i*rh+rh/2,over=r[1]-r[4]>1.5;o+=`<text x="${L-8}" y="${yy+4}" font-size="12" text-anchor="end" ${over?'font-weight="700"':''}>${r[0]}</text><rect class="gx" style="--i:${i*2}" x="${x(r[2])}" y="${yy-7}" width="${x(r[3])-x(r[2])}" height="14" rx="4" fill="${c.blue}" opacity=".35"/>
+  <rect x="${x(r[1])-1.5}" y="${yy-9}" width="3" height="18" fill="${c.ink}"/><circle cx="${x(r[4])}" cy="${yy}" r="4.5" fill="${c.red}"/>`});s.innerHTML=o});
+$('#i-los').textContent='Hip fracture patients stay 2.9 days longer than expected, the biggest gap. Faster rehab and care packages would free about 4 beds a day.';
+/* risk */
+{const top=[...ALLP].filter(p=>p.ward!=='Paediatrics').sort((a,b)=>b.risk-a.risk).slice(0,8),c=C();
+ $('#f-risk').innerHTML=top.map(p=>`<div class="rk"><div><b>${p.id} · ${esc(p.ward)}</b><span>${esc(p.d)} · ${esc(p.why.slice(0,2).join(', '))}</span></div><div class="bar"><i style="width:${p.risk*100/.7}%;background:${p.risk>.45?c.red:p.risk>.3?c.amb:c.teal}"></i></div><b class="num" style="text-align:right">${Math.round(p.risk*100)}%</b></div>`).join('');
+ const hi=ALLP.filter(p=>p.risk>.4).length;$('#i-risk').textContent=`${hi} current patients have a 40%+ chance of coming back within 30 days. A follow-up call within 48 hours of discharge is the usual first step.`}
+/* theatres */
+fig('f-th',(s,W,H)=>{const c=C(),L=W<480?64:86,T=4,B=22,rh=(H-T-B)/TH.length,s0=8*60,s1=19*60,x=m=>L+(m-s0)/(s1-s0)*(W-L-6);let o='';
+ for(let h=8;h<=19;h+=W<480?3:1)o+=`<line x1="${x(h*60)}" x2="${x(h*60)}" y1="${T}" y2="${H-B}" stroke="${c.line}"/><text x="${x(h*60)}" y="${H-6}" font-size="11" text-anchor="middle" opacity=".6">${h}:00</text>`;
+ o+=`<rect x="${x(18*60)}" y="${T}" width="${x(19*60)-x(18*60)}" height="${H-T-B}" fill="${c.red}" opacity=".07"/>`;
+ TH.forEach((t,i)=>{const yy=T+i*rh;o+=`<text x="${L-8}" y="${yy+rh/2+4}" font-size="12" text-anchor="end">${W<480?'T'+(i+1):t.n}</text>`;t.cases.forEach(k=>{const late=k.e>18*60;o+=`<rect class="gx" style="--i:${i*3}" x="${x(k.s)}" y="${yy+4}" width="${Math.max(2,x(k.e)-x(k.s)-1)}" height="${rh-8}" rx="4" fill="${SPEC[k.sp]}" opacity=".85" ${late?`stroke="${c.red}" stroke-width="2"`:''}><title>${k.sp} · ${Math.floor(k.s/60)}:${String(k.s%60).padStart(2,'0')}–${Math.floor(k.e/60)}:${String(k.e%60).padStart(2,'0')}</title></rect>`})});
+ const nm=new Date(),m=nm.getHours()*60+nm.getMinutes();if(m>s0&&m<s1)o+=`<line x1="${x(m)}" x2="${x(m)}" y1="${T}" y2="${H-B}" stroke="${c.ink}" stroke-width="2"/><text x="${x(m)+4}" y="${T+10}" font-size="11">Now</text>`;s.innerHTML=o});
+{const u=TH.map(t=>t.cases.reduce((a,k)=>a+Math.min(k.e,18*60)-k.s,0)/600),lo=u.indexOf(Math.min(...u)),idle=Math.round((1-u[lo])*600);
+ $('#i-th').textContent=`Theatres are ${Math.round(u.reduce((a,b)=>a+b,0)/u.length*100)}% used today. ${TH[lo].n} is only ${Math.round(u[lo]*100)}% used: ${Math.floor(idle/60)}h ${idle%60}m idle could take 2 more day cases.`;
+ $('#lg-th').innerHTML=Object.entries(SPEC).map(([k,v])=>`<span><i style="background:${v}"></i>${k}</span>`).join('')+'<span>Red outline: runs past 18:00</span>'}
+/* staffing */
+fig('f-staff',(s,W,H)=>{const c=C(),L=W<480?84:100,T=4,B=20,rh=(H-T-B)/STAFF.length,mx=13,x=v=>L+v/mx*(W-L-30);let o='';
+ STAFF.forEach((r,i)=>{const yy=T+i*rh+rh/2,short=r[1]<r[2];o+=`<text x="${L-8}" y="${yy+4}" font-size="12" text-anchor="end" ${short?'font-weight="700"':''}>${r[0]}</text><rect class="gx" style="--i:${i*2}" x="${L}" y="${yy-7}" width="${x(r[1])-L}" height="14" rx="4" fill="${short?c.red:c.teal}" opacity=".85"/>
+  <line x1="${x(r[2])}" x2="${x(r[2])}" y1="${yy-10}" y2="${yy+10}" stroke="${c.ink}" stroke-width="2"/><text x="${x(Math.max(r[1],r[2]))+6}" y="${yy+4}" font-size="11" opacity=".7">${r[1]}/${r[2]}</text>`});s.innerHTML=o});
+{const sh=STAFF.filter(r=>r[1]<r[2]);$('#i-staff').textContent=`${sh.length} wards are below a safe level tonight. Medicine A is 2 nurses short; Maternity has 1 spare who could move.`}
+/* respiratory */
+fig('f-resp',(s,W,H)=>{const c=C(),L=30,B=22,T=8,all=[...RESP,...RF.map(r=>({...r,w:r.w,f:1}))],n=all.length,bw=(W-L-6)/n,mx=Math.max(...all.map(r=>r.flu+r.rsv+r.cov))*1.08,y=v=>T+(1-v/mx)*(H-T-B);let o='';
+ [0,.5,1].forEach(k=>{const v=Math.round(mx*k);o+=`<line x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="${c.line}"/><text x="${L-5}" y="${y(v)+4}" font-size="11" text-anchor="end" opacity=".6">${v}</text>`});
+ all.forEach((r,i)=>{let b=0;[['flu','#5aa9ff'],['rsv','#f6b23e'],['cov','#b07cff']].forEach(([k,col])=>{const v=r[k];o+=`<rect class="gy" style="--i:${i}" x="${L+i*bw+1}" y="${y(b+v)}" width="${bw-2}" height="${y(b)-y(b+v)}" fill="${r.f?'none':col}" ${r.f?`stroke="${col}" stroke-dasharray="3 2"`:''}/>`;b+=v});
+  if(i%4===0||i===n-1)o+=`<text x="${L+i*bw+bw/2}" y="${H-6}" font-size="11" text-anchor="middle" opacity=".6">${r.f?'+'+r.w+'w':r.w===0?'Now':r.w+'w'}</text>`});s.innerHTML=o});
+{const l=RESP[15],p=RESP[12],pk=RF.reduce((a,r)=>r.flu>a.flu?r:a,{flu:0});$('#i-resp').textContent=`Flu positives rose ${Math.round((l.flu/p.flu-1)*100)}% in 3 weeks and are forecast to peak at about ${pk.flu} a week in ${pk.w} weeks, while RSV in children is already falling.`}
+
+/* ================= headline + CSV ================= */
+{const alerts=ALLP.filter(p=>p.news>=7).length,go=ALLP.filter(p=>p.home).length;const mx=FC.out.reduce((a,d)=>d.v>a.v?d:a);
+ $('#finding').textContent=`The hospital is at ${Math.round(OCC*100)}% occupancy and admissions peak ${fmtD(mx.d)}. ${go} ward patients are ready to go home today, and ${alerts} need an emergency review now.`;
+ $('#opel').textContent='OPEL 3 · severe pressure';}
+$('#load').onclick=()=>{const rows=$('#paste').value.trim().split(/\r?\n/).map(l=>l.split(',').map(x=>x.trim())).filter(r=>r.length>=2&&/^\d{4}-\d{2}-\d{2}$/.test(r[0])&&isFinite(parseFloat(r[1])));
+ if(rows.length<21){$('#csvMsg').textContent='Please paste at least 21 days in the format date,admissions (e.g. 2026-11-01,58).';return}
+ ADM=rows.map(r=>({d:new Date(r[0]+'T00:00:00'),v:parseFloat(r[1])}));FC=fcast(ADM);admIns();figs.forEach(f=>f());$('#csvMsg').textContent=`Forecast built from ${rows.length} days.`};
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>figs.forEach(f=>f()));
+new MutationObserver(()=>figs.forEach(f=>f())).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+/* ================= motion layer ================= */
+function animPrep(s){s.querySelectorAll('path').forEach(p=>{if(p.getAttribute('fill')==='none'&&!p.closest('#f-flow')){p.classList.add('ln');try{p.style.setProperty('--len',Math.ceil(p.getTotalLength()))}catch(_){}}else if(!p.classList.length)p.classList.add('fd')});
+ s.querySelectorAll('polygon,circle,text,line').forEach(e=>{if(!e.classList.length)e.classList.add('fd')});s.querySelectorAll('rect').forEach((r,i)=>{if(!r.classList.length)r.classList.add('fd');r.style.setProperty('--i',i%40)});
+ s.querySelectorAll('.fd').forEach(e=>e.style.setProperty('--o',e.getAttribute('opacity')||1))}
+const figIO=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('go');figIO.unobserve(e.target)}}),{threshold:.25});
+$$('.ana .fig').forEach(f=>figIO.observe(f));
+/* patient flow: people moving along the streams */
+{const s=$('#f-flow'),cvf=$('#c-flow'),x=cvf.getContext('2d');let P2=[],vis=false,last=performance.now();new IntersectionObserver(es=>vis=es[0].isIntersecting).observe(cvf);
+ const loop=now=>{requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;if(!vis||RM)return;const W=s.clientWidth,H=s.clientHeight,pr=Math.min(2,devicePixelRatio);if(cvf.width!==Math.round(W*pr)){cvf.width=W*pr;cvf.height=H*pr}
+  x.setTransform(pr,0,0,pr,0,0);x.clearRect(0,0,W,H);const paths=[...s.querySelectorAll('path')];if(!paths.length)return;const ws=paths.map(p=>+p.getAttribute('stroke-width')||1),tot=ws.reduce((a,b)=>a+b,0);
+  for(let k=0;k<dt*70;k++){let r=Math.random()*tot,i=0;while(r>ws[i]&&i<ws.length-1){r-=ws[i];i++}const p=paths[i];let L=0;try{L=p.getTotalLength()}catch(_){}P2.push({p,L,t:0,off:(Math.random()-.5)*Math.max(1,ws[i]-2),col:p.getAttribute('stroke'),sp:.35+Math.random()*.2})}
+  for(let j=P2.length-1;j>=0;j--){const q=P2[j];q.t+=dt*q.sp;if(q.t>=1){P2.splice(j,1);continue}const pt=q.p.getPointAtLength(q.L*q.t);x.globalAlpha=Math.sin(q.t*Math.PI);x.fillStyle=q.col;x.beginPath();x.arc(pt.x,pt.y+q.off,2.4,0,7);x.fill()}x.globalAlpha=1};requestAnimationFrame(loop)}
+/* admissions: hover read-out */
+{const s=$('#f-adm');s.addEventListener('pointermove',e=>{const W=s.clientWidth,H=s.clientHeight,r=s.getBoundingClientRect(),S=ADM,F=FC.out,n=S.length+F.length,L=34,B=22,T=10,i=Math.max(0,Math.min(n-1,Math.round((e.clientX-r.left-L)/(W-L-8)*(n-1))));
+ const all=[...S.map(d=>d.v),...F.map(d=>d.hi)],mx=Math.max(...all)*1.05,mn=Math.min(...S.map(d=>d.v),...F.map(d=>d.lo))*.9,y=v=>T+(1-(v-mn)/(mx-mn))*(H-T-B),x=L+i/(n-1)*(W-L-8),d=i<S.length?S[i]:F[i-S.length];
+ let g=s.querySelector('#hv');if(!g){g=document.createElementNS('http://www.w3.org/2000/svg','g');g.id='hv';s.appendChild(g)}const lab=`${fmtD(d.d)} · ${Math.round(d.v)} admissions${i<S.length?'':' forecast'}`,tw=lab.length*6.6+16,tx=Math.min(Math.max(x-tw/2,L),W-tw);
+ g.innerHTML=`<line x1="${x}" x2="${x}" y1="${T}" y2="${H-B}" stroke="currentColor" opacity=".35"/><circle cx="${x}" cy="${y(d.v)}" r="5" fill="${i<S.length?cssv('--blue'):cssv('--amb')}" stroke="${cssv('--card')}" stroke-width="2"/><rect x="${tx}" y="${T}" width="${tw}" height="24" rx="6" fill="${cssv('--ink')}"/><text x="${tx+8}" y="${T+16}" font-size="12" font-weight="700" fill="${cssv('--card')}">${lab}</text>`});
+ s.addEventListener('pointerleave',()=>{const g=s.querySelector('#hv');if(g)g.innerHTML=''})}
+/* ED arrivals: a 3D bar city with tomorrow's forecast row */
+{const host2=$('#hr3d'),c2=$('#c-hr'),tip=$('#hrtip');const R2=new THREE.WebGLRenderer({canvas:c2,antialias:true,alpha:true});R2.setPixelRatio(Math.min(2,devicePixelRatio));R2.toneMapping=THREE.ACESFilmicToneMapping;R2.shadowMap.enabled=true;
+ const s2=new THREE.Scene();s2.environment=new THREE.PMREMGenerator(R2).fromScene(new RoomEnvironment(),.04).texture;
+ const c2m=new THREE.PerspectiveCamera(32,1,.1,200);c2m.position.set(15,14,19);const oc=new OrbitControls(c2m,c2);oc.enableZoom=false;oc.enablePan=false;oc.enableDamping=true;oc.autoRotate=!RM;oc.autoRotateSpeed=.5;oc.target.set(0,1.2,.6);oc.maxPolarAngle=Math.PI*.46;
+ if(COARSE){oc.enabled=false;c2.style.touchAction='pan-y'}
+ const dl=new THREE.DirectionalLight(0xffffff,2.2);dl.position.set(-8,16,10);dl.castShadow=true;dl.shadow.mapSize.set(1024,1024);Object.assign(dl.shadow.camera,{left:-16,right:16,top:10,bottom:-10});s2.add(dl);
+ const base=new THREE.Mesh(new RoundedBoxGeometry(25.5,.3,10,3,.1),new THREE.MeshStandardMaterial({color:0xe7eef1,roughness:.7}));base.position.set(0,-.15,.5);base.receiveShadow=true;s2.add(base);
+ const tm=(new Date(TODAY.getTime()+864e5).getDay()+6)%7,rows=[...HEAT,HEAT[tm].map(v=>v*1.04)],mx=Math.max(...rows.flat()),N=8*24;
+ const im=new THREE.InstancedMesh(new RoundedBoxGeometry(.82,1,.82,2,.1).translate(0,.5,0),new THREE.MeshPhysicalMaterial({roughness:.3,clearcoat:.6}),N);im.castShadow=im.receiveShadow=true;s2.add(im);
+ const A=new THREE.Color('#d5ece8'),Bc=new THREE.Color('#0a8577'),Rc=new THREE.Color('#d12c2c'),Am=new THREE.Color('#f6b23e'),tc=new THREE.Color(),m4=new THREE.Matrix4(),cells=[];
+ rows.forEach((r,d)=>r.forEach((v,h)=>{const t=v/mx;if(d===7)tc.copy(Am).lerp(new THREE.Color('#ffe2b0'),1-t);else{tc.copy(A).lerp(Bc,Math.min(1,t*1.3));if(t>.82)tc.lerp(Rc,(t-.82)/.18)}cells.push({d,h,v,t});im.setColorAt(cells.length-1,tc)}));
+ const spr=(txt,x,z,col='#3d4a52')=>{const c=document.createElement('canvas');c.width=192;c.height=64;const g=c.getContext('2d');g.fillStyle=col;g.font='700 30px "Public Sans",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(txt,96,32);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true}));s.scale.set(2.2,.75,1);s.position.set(x,.35,z);s2.add(s)};
+ DAYM.forEach((d,i)=>spr(d,-13.4,(i-3)*1.05));spr('Tomorrow',-13.8,4*1.05+.35,'#b86e00');for(let h=0;h<24;h+=3)spr(String(h).padStart(2,'0')+':00',(h-11.5)*1.05,5.6);
+ let grow=0,go=false,vis2=false;new IntersectionObserver(es=>{if(es[0].isIntersecting)go=true;vis2=es[0].isIntersecting},{threshold:.2}).observe(host2);
+ new ResizeObserver(()=>{const w=host2.clientWidth,h=host2.clientHeight;R2.setSize(w,h,false);c2m.aspect=w/h;c2m.updateProjectionMatrix();c2m.position.setLength(w<480?32:25)}).observe(host2);
+ const ray2=new THREE.Raycaster(),n2=new THREE.Vector2();let hov=-1;
+ c2.addEventListener('pointermove',e=>{const r=c2.getBoundingClientRect();n2.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);ray2.setFromCamera(n2,c2m);const h=ray2.intersectObject(im)[0];hov=h?h.instanceId:-1;
+  if(hov>=0){const c=cells[hov];tip.textContent=`${c.d===7?'Tomorrow (forecast)':DAYM[c.d]} ${String(c.h).padStart(2,'0')}:00 · ${c.v.toFixed(1)} arrivals`;tip.style.left=Math.min(e.clientX-r.left+12,r.width-220)+'px';tip.style.top=(e.clientY-r.top-34)+'px';tip.style.opacity=1}else tip.style.opacity=0});
+ c2.addEventListener('pointerleave',()=>{hov=-1;tip.style.opacity=0});
+ const loop2=()=>{requestAnimationFrame(loop2);if(!vis2)return;if(go&&grow<1)grow=Math.min(1,grow+(RM?1:.012));oc.update();
+  cells.forEach((c,i)=>{const k=Math.max(0,Math.min(1,grow*1.6-(c.h/24)*.6)),e=1-Math.pow(1-k,3),hh=Math.max(.02,(.15+c.t*6.5)*e)*(i===hov?1.08:1);m4.makeScale(1,hh,1).setPosition((c.h-11.5)*1.05,0,(c.d-3)*1.05+(c.d===7?.35:0));im.setMatrixAt(i,m4)});im.instanceMatrix.needsUpdate=true;R2.render(s2,c2m)};requestAnimationFrame(loop2)}
+
+vitals();setInterval(vitals,30000);sd=500;buildWard(0);requestAnimationFrame(frame);
+}
+</script>
+<!-- datadive-back -->
+<a href="/dashboards" id="dd-back" style="position:fixed;left:14px;bottom:14px;z-index:2147483000;display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:999px;background:rgba(10,14,25,.82);color:#fff;font:600 13px/1 Inter,system-ui,-apple-system,Segoe UI,sans-serif;text-decoration:none;border:1px solid rgba(255,255,255,.18);box-shadow:0 8px 24px rgba(0,0,0,.35);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)">&larr; All dashboards <span style="opacity:.6;font-weight:500">· Datadive</span></a>
+<!-- /datadive-back -->
+</body>
+</html>

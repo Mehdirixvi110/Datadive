@@ -4,6 +4,7 @@ import {
   SurfaceChapter,
   DiveChapter,
   GalleryChapter,
+  LiveDashboardsChapter,
   ConstellationChapter,
   PathChapter,
   ImpactChapter,
@@ -79,6 +80,7 @@ export default async function HomePage() {
       <SurfaceChapter hero={hero} clients={clients} />
       <DiveChapter about={about} services={services} industries={industries} />
       <GalleryChapter projects={galleryProjects} />
+      <LiveDashboardsChapter />
       <ConstellationChapter clients={clients} />
       <PathChapter />
       <ImpactChapter stats={stats} team={team} />

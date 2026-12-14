@@ -15,6 +15,8 @@ import { Container, buttonVariants } from "@/components/ui";
 import { CountUp, Reveal } from "@/components/motion";
 import { LogoMarquee } from "@/components/sections/LogoMarquee";
 import { ContactForm } from "@/components/sections/ContactForm";
+import { DashboardCard } from "@/components/sections/DashboardCard";
+import { LIVE_DASHBOARDS } from "@/lib/dashboards";
 import { buildWaMeUrl } from "@/lib/utils/whatsapp";
 import { cn } from "@/lib/utils/cn";
 import type {
@@ -207,10 +209,55 @@ export function DiveChapter({
             <p className="mt-4 text-body text-muted md:text-h4">
               Real screens from client work. Keep scrolling: each one floats past with the challenge and the result.
             </p>
+            <Link href="/dashboards" className={cn(buttonVariants({ size: "lg" }), "mt-6 gap-2")}>
+              <LayoutDashboard aria-hidden="true" className="h-5 w-5" />
+              View {LIVE_DASHBOARDS.length} live dashboards
+            </Link>
           </Reveal>
         </Container>
       </section>
     </>
+  );
+}
+
+/* ------------------------------------------- 2b · Live dashboards to click */
+const HOME_PICKS = ["ai-analytics", "hospital", "social-media", "finance", "sales", "shopify"];
+
+export function LiveDashboardsChapter() {
+  return (
+    <section
+      id="dashboards"
+      data-chapter="2"
+      aria-label="Live dashboards"
+      className="relative z-10 scroll-mt-20 py-20"
+    >
+      <Container>
+        <Reveal className={cn(glass, "p-6 md:p-10")}>
+          <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+            <div className="max-w-2xl">
+              <Eyebrow color="text-accent-green">Try them yourself</Eyebrow>
+              <h2 className="mt-3 font-display text-display-2 font-bold text-text">
+                {LIVE_DASHBOARDS.length} live dashboards you can click right now
+              </h2>
+              <p className="mt-3 text-body text-muted">
+                Finance, sales, marketing, healthcare, e-commerce, logistics and more, many in 3D. Open one and explore it.
+              </p>
+            </div>
+            <Link href="/dashboards" className={cn(buttonVariants({ size: "lg" }), "shrink-0 gap-2")}>
+              View all dashboards
+              <ArrowRight aria-hidden="true" className="h-5 w-5" />
+            </Link>
+          </div>
+          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {HOME_PICKS.map((slug) => LIVE_DASHBOARDS.find((d) => d.slug === slug))
+              .filter((d): d is (typeof LIVE_DASHBOARDS)[number] => Boolean(d))
+              .map((d) => (
+              <DashboardCard key={d.slug} d={d} compact />
+            ))}
+          </div>
+        </Reveal>
+      </Container>
+    </section>
   );
 }
 

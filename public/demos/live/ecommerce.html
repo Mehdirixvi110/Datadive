@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Store analytics — Datadive</title>
+<meta name="claude:search" content="An e-commerce analytics dashboard for a skincare and home brand: live sales and an order feed, a photo-real 3D flagship boutique with oak shelves, pendant lights and real-size products where shelf stock shows stock cover and live orders fly into a shopping bag, plus a data view with glowing revenue beams. Panels cover a sales forecast, conversion funnel, ad channel return, retention cohorts, customer segments, profit per order, stock-out forecasts, bought-together pairs and order timing. Similar to Shopify analytics and profit dashboards.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a founder's morning dashboard: warm, sharp, money first
+   IDEA: the brand's own product shelf, rearranged by what actually makes money
+   PICTURE: 3D bottles, jars, candles and gift boxes on revenue pillars, morphing onto store shelves
+   COLOUR+TYPE: white, botanical sage, blush, ink; studio-grey product stage; Manrope + Instrument Serif wordmark
+   LAYOUT: store bar, finding, live store, 3D universe + product card, analytics grid, method, pilot */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1411);--card:light-dark(#ffffff,#131c18);--soft:light-dark(#f2f6f3,#17221d);--ink:light-dark(#17211c,#e8efe9);--mut:light-dark(#5a6b62,#a2b3a9);--line:light-dark(#e1e8e3,#26342d);--sage:light-dark(#2f6b4f,#7fc9a0);--blush:light-dark(#c2605b,#f0a8a2);--gold:light-dark(#a06a10,#e9b85a);--red:light-dark(#c62f2f,#ff6b6b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,h4{font-weight:800;letter-spacing:-.015em}
+.band{padding:clamp(22px,3vw,44px) max(3.5vw,14px)}.wrap{max-width:1360px;margin:0 auto}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}:focus-visible{outline:3px solid #7fc9a0;outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.sbar{border-bottom:1px solid var(--line);padding:12px max(3.5vw,14px);position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(10px)}
+.sbar .wrap{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.logo{font:30px/1 "Instrument Serif",serif;color:var(--sage)}.sbar small{color:var(--mut);font-size:13px}
+.sr{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:13px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-weight:600}
+.live{display:inline-flex;align-items:center;gap:6px;font-weight:700;color:var(--sage)}.live i{width:8px;height:8px;border-radius:50%;background:#34c27a;box-shadow:0 0 0 0 #34c27a88;animation:pl 1.6s infinite}
+@keyframes pl{70%{box-shadow:0 0 0 9px #34c27a00}}
+.sr a{color:var(--sage);font-weight:700}
+@media(max-width:640px){.sr .chip{display:none}}
+.head{padding-bottom:12px}.head h1{font-size:clamp(26px,3.2vw,42px);line-height:1.1;margin:0 0 6px;max-width:36ch;text-wrap:balance}.head p{margin:0;color:var(--mut)}
+</style>
+<header class="sbar"><div class="wrap"><span class="logo">Verdure</span><small>Botanical skincare &amp; home · Shopify store (fictional)</small>
+ <div class="sr"><span class="chip">Last 90 days</span><span class="live"><i></i>Live</span><span>by <a href="#pilot">Datadive</a></span></div></div></header>
+<section class="band head"><div class="wrap"><h1 id="finding">Counting today's orders…</h1><p>All products, customers and orders are synthetic, modelled on a typical direct-to-consumer brand.</p></div></section>
+
+<style>
+.lv{padding:0 max(3.5vw,14px)}.lv .wrap{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:14px}@media(max-width:960px){.lv .wrap{grid-template-columns:minmax(0,1fr)}}
+.today{background:light-dark(#17211c,#0f1814);color:#eef4f0;border-radius:20px;padding:20px 22px;position:relative;overflow:hidden}
+.today small{font-size:13px;color:#a9c3b4}.big{font:800 clamp(44px,6vw,76px)/1 Manrope,sans-serif;letter-spacing:-.03em;margin:6px 0 4px}
+.today .vs{font-size:14px;color:#9fe0bb}
+.tg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:18px}@media(max-width:560px){.tg{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tg div{background:#ffffff10;border-radius:12px;padding:10px 12px}.tg b{display:block;font-size:22px;font-weight:800}
+.spark{position:absolute;right:16px;top:16px;width:46%;height:90px;opacity:.9}@media(max-width:560px){.spark{display:none}}
+.feed{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px 18px}
+.feed h3{margin:0 0 8px;font-size:16px;display:flex;justify-content:space-between}.feed h3 span{font-weight:600;color:var(--mut);font-size:13px}
+.feed ul{list-style:none;margin:0;padding:0;max-height:230px;overflow:hidden}
+.feed li{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:14px;animation:in .6s cubic-bezier(.2,.8,.2,1)}
+.feed li i{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:800;color:#fff}
+.feed li span{color:var(--mut);font-size:13px;display:block}.feed li b.num{white-space:nowrap}
+@keyframes in{from{opacity:0;transform:translateY(-8px)}}
+.k30{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:14px;grid-column:1/-1}@media(max-width:960px){.k30{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.k30 div{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--card)}.k30 small{display:block;color:var(--mut);font-size:13px}.k30 b{display:block;font-size:clamp(22px,2.4vw,28px);font-weight:800;white-space:nowrap}
+.k30 em{font-style:normal;font-size:13px;font-weight:700}.up{color:var(--sage)}.dn{color:var(--red)}
+</style>
+<section class="lv" aria-label="Live store"><div class="wrap">
+ <div class="today"><small>Sales today</small><div class="big num" id="rev">$0</div><div class="vs" id="vs"></div><svg class="spark" id="spark" aria-hidden="true"></svg>
+  <div class="tg" id="tg"></div></div>
+ <div class="feed"><h3>Live orders <span id="vis">— visitors now</span></h3><ul id="orders" aria-live="polite"></ul></div>
+ <div class="k30" id="k30"></div>
+</div></section>
+
+<style>
+.store{padding:0 max(3.5vw,14px)}.store .wrap{position:relative}
+.sh{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:12px}.sh h2{margin:0;font-size:clamp(24px,2.8vw,36px);max-width:26ch;line-height:1.1}.sh p{margin:4px 0 0;color:var(--mut);max-width:60ch}
+.st3{position:relative;height:clamp(540px,82vh,860px);border-radius:24px;overflow:hidden;background:#1b1a18;box-shadow:0 30px 70px #0003}
+@media(max-width:900px){.st3{height:520px}}
+.st3 canvas{position:absolute;inset:0;width:100%;height:100%;display:block;outline:none}
+#ov{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.bl{position:absolute;left:0;top:0;font-size:12px;font-weight:800;white-space:nowrap;color:#fff;background:#0b0f0dcc;border:1px solid #ffffff30;border-radius:8px;padding:3px 8px;transition:opacity .5s;backdrop-filter:blur(6px)}
+.bl span{font-weight:600;opacity:.8}
+.hero-l{position:absolute;left:0;top:0;background:#ffffffeb;color:#17211c;border-radius:12px;padding:7px 11px;font-size:12px;line-height:1.35;box-shadow:0 8px 24px #0003;white-space:nowrap}.hero-l b{display:block;font-size:14px}
+.fly{position:absolute;left:0;top:0;font-weight:800;font-size:15px;color:#fff;text-shadow:0 2px 10px #000a;animation:flyup 1.6s ease-out forwards}
+@keyframes flyup{to{transform:translateY(-60px);opacity:0}}
+.glass{background:#ffffffd6;color:#17211c;backdrop-filter:blur(14px) saturate(1.4);border:1px solid #ffffff99;box-shadow:0 10px 30px #0002}
+.utop{position:absolute;left:16px;top:16px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;right:390px}
+@media(max-width:900px){.utop{right:16px}}
+.sw{display:inline-flex;align-items:center;gap:10px;border-radius:999px;padding:6px 14px 6px 8px;font-weight:800;font-size:14px;min-height:44px;border:0}
+.sw i{width:40px;height:24px;border-radius:12px;background:#9aa39e;position:relative;transition:.3s}.sw i::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.3s}
+.sw[aria-pressed=true] i{background:#2f6b4f}.sw[aria-pressed=true] i::after{left:19px}
+.pill{border-radius:999px;padding:8px 12px;font-size:13px;font-weight:700}
+.shots{position:absolute;left:16px;bottom:16px;display:flex;gap:6px;flex-wrap:wrap;right:390px}
+@media(max-width:900px){.shots{right:16px}}
+.shots button{border:0;border-radius:999px;padding:0 14px;min-height:40px;font-weight:800;font-size:13px}
+.shots button[aria-pressed=true]{background:#17211c;color:#fff}
+.ttip{position:absolute;pointer-events:none;background:#17211cf0;color:#fff;border-radius:10px;padding:7px 11px;font-size:13px;opacity:0;transition:opacity .15s;white-space:nowrap}
+.load{position:absolute;inset:0;display:grid;place-items:center;background:#1b1a18;color:#e9e3da;font-weight:700;transition:opacity 1s;z-index:5}.load.out{opacity:0;pointer-events:none}
+.load b{display:block;font:44px "Instrument Serif",serif;color:#9fd3b4;text-align:center}
+.pcard{position:absolute;right:16px;top:16px;bottom:16px;width:360px;overflow:auto;border-radius:20px;padding:18px;z-index:2}
+@media(max-width:900px){.store .pcard{position:static;width:auto;margin-top:12px;border-radius:20px;background:var(--card)!important;color:var(--ink)!important;border:1px solid var(--line)}}
+.pcard .q{display:inline-block;font-size:12px;font-weight:800;border-radius:999px;padding:4px 10px;margin-bottom:8px}
+.pcard h3{font-size:24px;margin:0;line-height:1.15}.pcard .sub{color:#5a6b62;font-size:14px;margin:2px 0 12px}
+.pk{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}.pk div{background:#00000009;border-radius:10px;padding:8px 10px}.pk small{display:block;font-size:12px;color:#5a6b62}.pk b{font-size:18px;font-weight:800}
+.wf{display:grid;gap:4px;margin:4px 0 12px;font-size:13px}.wf div{display:grid;grid-template-columns:100px minmax(0,1fr) 54px;gap:8px;align-items:center}.wf i{display:block;height:10px;border-radius:3px}.wf span{text-align:right;font-variant-numeric:tabular-nums}
+.rec{background:#2f6b4f14;border-radius:12px;padding:10px 12px;font-size:14px}.rec b{display:block;margin-bottom:2px}
+.quads{display:grid;gap:8px;font-size:14px}.quads div{border-radius:12px;padding:10px 12px;background:#00000008}.quads b{display:block}
+.pcard .x{float:right;border:0;background:#0000000d;border-radius:50%;width:36px;height:36px;font-size:18px}
+.explore{position:absolute;top:68px;right:16px;border:0;border-radius:999px;padding:0 16px;min-height:44px;font-weight:800;display:none}
+@media (pointer:coarse){.explore{display:block}}
+</style>
+<section class="band store" id="store"><div class="wrap">
+ <div class="sh"><div><h2>Your flagship store, rebuilt from your sales data</h2><p>Stock on each shelf is real stock cover; eye-level shelves hold the best sellers. Every live order flies off the shelf into a bag at the till. Switch on Data view to see revenue.</p></div></div>
+ <div class="st3" id="stage" aria-label="3D model of the store. Drag to look around, click a shelf for product details.">
+  <canvas id="cv" tabindex="0"></canvas><div id="ov"></div><div class="ttip" id="ttip"></div>
+  <div class="utop"><button class="sw glass" id="dataBtn" type="button" aria-pressed="false"><i></i>Data view</button><span class="pill glass" id="bagN">0 bags packed</span></div>
+  <div class="shots" id="shots" role="group" aria-label="Camera views"></div>
+  <button class="explore glass" id="explore" type="button" aria-pressed="false">Explore in 3D</button>
+  <aside class="pcard glass" id="pcard" aria-live="polite"></aside>
+  <div class="load" id="opening"><div><b>Verdure</b>Opening the flagship store…</div></div>
+ </div>
+</div></section>
+
+<style>
+.fig svg .ln{stroke-dasharray:var(--len,2000);stroke-dashoffset:var(--len,2000)}.fig.go svg .ln{animation:draw 1.8s cubic-bezier(.3,.7,.2,1) forwards}@keyframes draw{to{stroke-dashoffset:0}}
+.fig svg .gy{transform-box:fill-box;transform-origin:50% 100%;transform:scaleY(0)}.fig svg .gx{transform-box:fill-box;transform-origin:0 50%;transform:scaleX(0)}
+.fig.go svg .gy,.fig.go svg .gx{animation:grow .9s cubic-bezier(.2,.8,.2,1) forwards;animation-delay:calc(var(--i,0)*40ms)}@keyframes grow{to{transform:none}}
+.fig svg .fd{opacity:0}.fig.go svg .fd{animation:fdin .7s ease forwards;animation-delay:calc(.25s + var(--i,0)*12ms)}@keyframes fdin{to{opacity:var(--o,1)}}
+@media (prefers-reduced-motion:reduce){.fig svg .ln{stroke-dasharray:none}.fig svg .gx,.fig svg .gy{transform:none}.fig svg .fd{opacity:1}}
+.hr3d{position:relative;height:340px;border-radius:14px;overflow:hidden;background:radial-gradient(ellipse at 50% 30%,light-dark(#ffffff,#1f2a24),light-dark(#eef2ef,#111814))}.hr3d canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab}
+.hr3d .ttip{position:absolute;pointer-events:none;background:#17211cf0;color:#fff;border-radius:8px;padding:5px 9px;font-size:12px;opacity:0;white-space:nowrap}.hrh{position:absolute;right:10px;bottom:8px;font-size:12px;color:var(--mut);pointer-events:none}
+.fig svg{cursor:default}#f-trend{cursor:crosshair}
+.ana .wrap{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}@media(max-width:900px){.ana .wrap{grid-template-columns:minmax(0,1fr)}}
+.ana .wide{grid-column:1/-1}.ana h2{grid-column:1/-1;margin:6px 0 0;font-size:clamp(22px,2.5vw,32px)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px}
+.card .tag{font-size:12px;font-weight:800;color:var(--sage);margin:0 0 4px;letter-spacing:.01em}
+.card h4{font-size:19px;line-height:1.3;margin:0 0 8px;text-wrap:balance;font-weight:700}
+.fig{position:relative;height:250px}.fig.tall{height:310px}.fig svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.fig svg text:not([fill]){fill:currentColor;font-family:Manrope,sans-serif}
+.lg{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin-top:6px}.lg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.list{display:grid;gap:8px}.row{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px;border-top:1px solid var(--line);padding-top:8px}
+.row span{display:block;color:var(--mut);font-size:12px}.bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%}
+</style>
+<section class="band ana"><div class="wrap">
+ <h2>Store analytics</h2>
+ <div class="card wide"><p class="tag">Revenue and profit · 90 days + 30-day forecast</p><h4 id="i-trend"></h4><div class="fig"><svg id="f-trend" role="img" aria-label="Daily revenue and profit with forecast"></svg></div><div class="lg"><span><i style="background:var(--sage)"></i>Revenue</span><span><i style="background:var(--blush)"></i>Net profit</span><span><i style="background:var(--gold)"></i>Forecast and 80% range</span></div></div>
+ <div class="card"><p class="tag">Conversion funnel · last 30 days</p><h4 id="i-fun"></h4><div class="fig"><svg id="f-fun" role="img" aria-label="Shopping funnel from visit to purchase"></svg><canvas id="c-fun" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"></canvas></div></div>
+ <div class="card"><p class="tag">Marketing channels · last 30 days</p><h4 id="i-ch"></h4><div class="fig"><svg id="f-ch" role="img" aria-label="Ad spend and revenue by channel"></svg></div><div class="lg"><span><i style="background:var(--line)"></i>Spend</span><span><i style="background:var(--sage)"></i>Revenue</span><span>Label: return on ad spend</span></div></div>
+ <div class="card"><p class="tag">Customer retention · monthly cohorts</p><h4 id="i-co"></h4><div class="fig"><svg id="f-co" role="img" aria-label="Share of each month's new customers who bought again"></svg></div></div>
+ <div class="card"><p class="tag">Customer segments · recency, frequency, spend</p><h4 id="i-rfm"></h4><div class="fig"><svg id="f-rfm" role="img" aria-label="Customer segments sized by revenue"></svg></div></div>
+ <div class="card"><p class="tag">Where an average order's money goes</p><h4 id="i-wf"></h4><div class="fig"><svg id="f-wf" role="img" aria-label="Average order value broken down into costs and profit"></svg></div></div>
+ <div class="card"><p class="tag">Stock-out forecast · 21-day supplier lead time</p><h4 id="i-inv"></h4><div class="list" id="f-inv"></div></div>
+ <div class="card"><p class="tag">Bought together · basket analysis</p><h4 id="i-bt"></h4><div class="list" id="f-bt"></div></div>
+ <div class="card"><p class="tag">When customers order · last 4 weeks</p><h4 id="i-hr"></h4><div class="hr3d" id="hr3d" role="img" aria-label="3D bars of orders by weekday and hour"><canvas id="c-hr"></canvas><div class="ttip" id="hrtip"></div><span class="hrh">Drag to turn</span></div></div>
+</div></section>
+
+<style>
+.method .wrap{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,3vw,30px)}@media(max-width:820px){.method .wrap{grid-template-columns:minmax(0,1fr)}}
+.method div div{border-top:3px solid var(--sage);padding-top:12px}.method h3{margin:0 0 6px;font-size:18px}.method p{margin:0;color:var(--mut)}
+details.csv{max-width:1360px;margin:0 auto;border:1px solid var(--line);border-radius:14px;padding:14px 18px;background:var(--card)}details.csv summary{cursor:pointer;font-weight:700;min-height:28px}
+details.csv textarea{width:100%;min-height:110px;margin-top:10px;border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--bg);font:13px ui-monospace,monospace}
+.btn{background:var(--sage);color:light-dark(#fff,#0d1411);border:0;border-radius:10px;padding:10px 16px;font-weight:800;min-height:44px}
+.pilot{background:#17211c;color:#eef4f0}.pilot .wrap{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px;align-items:center}@media(max-width:760px){.pilot .wrap{grid-template-columns:minmax(0,1fr)}}
+.pilot h2{font-size:clamp(26px,3.2vw,40px);line-height:1.1;margin:0 0 10px}.pilot p{margin:0;opacity:.85;max-width:56ch}.pilot ul{margin:0;padding:0;list-style:none;display:grid;gap:8px}.pilot li{background:#ffffff12;border-radius:12px;padding:12px 14px}.pilot a{color:#9fe0bb;font-weight:700}
+footer{padding:20px max(3.5vw,14px);font-size:13px;color:var(--mut)}
+</style>
+<section class="band method" style="padding-top:0"><div class="wrap">
+ <div><h3>True margin</h3><p>Every product's margin subtracts product cost, packing and shipping, payment fees, its share of ad spend and the cost of returns, not just the cost of goods.</p></div>
+ <div><h3>Forecast</h3><p>Weekday pattern and trend from recent weeks, shaped by last year's holiday calendar: the pre-Christmas rush, the Christmas dip and a quiet January.</p></div>
+ <div><h3>Segments and cohorts</h3><p>Customers are grouped by how recently and how often they buy and how much they spend; cohorts track who comes back each month.</p></div>
+</div></section>
+<section class="band" style="padding-top:0"><details class="csv"><summary>Forecast your own store's sales</summary>
+<p style="color:var(--mut);margin:8px 0 0">Paste daily sales, oldest first: date,revenue. At least 28 days, for example a Shopify sales-over-time export.</p>
+<textarea id="paste" aria-label="Paste daily sales CSV" placeholder="date,revenue&#10;2026-10-01,4210&#10;2026-10-02,3980"></textarea>
+<div style="display:flex;gap:10px;margin-top:10px"><button class="btn" id="load" type="button">Forecast my sales</button></div><p id="csvMsg" style="color:var(--mut);font-size:14px"></p></details></section>
+<section class="band pilot" id="pilot"><div class="wrap">
+ <div><h2>Want this on your Shopify store?</h2><p>Datadive connects to Shopify, your ad accounts and your stock sheet, and shows true profit per product, per channel and per customer.</p></div>
+ <ul><li><b>$149 pilot:</b> one dashboard page on one data source, delivered in 5 days. Pay only if you're happy.</li><li>Email: <a href="mailto:datadive010@gmail.com">datadive010@gmail.com</a></li></ul>
+</div></section>
+<footer>Datadive analytics showcase · Verdure is a fictional brand; all products, customers and orders are synthetic · Built with Three.js</footer>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+import {RectAreaLightUniformsLib} from 'three/addons/lights/RectAreaLightUniformsLib.js';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
+import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+if(document.fonts)await Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,2500))]);
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let sd=13;const rnd=()=>{sd=sd+0x6D2B79F5|0;let t=Math.imul(sd^sd>>>15,1|sd);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const gauss=()=>{let u=0,v=0;while(!u)u=rnd();while(!v)v=rnd();return Math.sqrt(-2*Math.log(u))*Math.cos(6.2832*v)};
+const usd=v=>v>=1e6?'$'+(v/1e6).toFixed(2)+'M':v>=1e4?'$'+(v/1e3).toFixed(1)+'K':'$'+Math.round(v).toLocaleString('en-US');
+const usd2=v=>'$'+v.toFixed(2);const pct=v=>Math.round(v*100)+'%';
+const cssv=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],DAY=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const TODAY=new Date();TODAY.setHours(0,0,0,0);const dAt=k=>new Date(TODAY.getTime()+k*864e5);const fd=d=>d.getDate()+' '+MON[d.getMonth()];
+
+/* ============ products ============ */
+const P=[['Vitamin C Serum','Skincare','dropper','#a9651a',32,6.5,2900,.04,310,.25],['Hyaluronic Serum','Skincare','dropper','#b9d6e6',28,5.8,2100,.03,900,.05],['Night Repair Cream','Skincare','jar','#f1efe9',46,11,1300,.05,520,.1],
+ ['Daily Moisturiser','Skincare','pump','#4f8f6c',34,7.5,2400,.04,260,.2],['Gentle Cleanser','Skincare','tube','#f4f2ee',18,4.4,3100,.02,1500,0],['Clay Mask','Skincare','jar','#4f8f6c',26,6.2,700,.08,640,-.1],
+ ['Eye Cream','Skincare','tube','#d9837a',38,8,520,.06,410,-.05],['Rose Toner','Skincare','spray','#d9837a',22,5,1600,.03,220,.3],['Body Oil','Body','pump','#a9651a',36,8.4,900,.03,300,.12],
+ ['Sea Salt Scrub','Body','jar','#f4f2ee',24,7.8,1100,.09,880,-.08],['Bath Salts','Body','pouch','#4f8f6c',19,6.9,1400,.05,1200,.02],['Hand Cream','Body','tube','#4f8f6c',14,3.1,3600,.01,400,.35],
+ ['Fig Candle','Home','candle','#a9651a',42,9.5,1800,.04,150,.55],['Cedar Candle','Home','candle','#6f6a66',42,9.5,1250,.04,600,.4],['Linen Room Spray','Home','spray','#dfe7ea',24,5.4,650,.03,700,.05],
+ ['Reed Diffuser','Home','diffuser','#a9651a',48,12.5,480,.11,520,-.02],['Glow Gift Set','Gifts','box','#d9837a',79,24,950,.02,120,.9],['Home Ritual Box','Gifts','box','#4f8f6c',95,33,410,.03,300,.7],
+ ['Mini Travel Kit','Gifts','box','#f4f2ee',29,11.5,1700,.06,1400,-.15],['Hair Oil','Hair','dropper','#a9651a',30,6,380,.04,480,.08],['Repair Shampoo','Hair','pump','#f4f2ee',22,7.2,820,.07,900,-.04],['Scalp Serum','Hair','dropper','#4f8f6c',44,7,300,.05,350,.15]]
+ .map(r=>{const [n,cat,type,col,price,cogs,units,ret,stock,tr]=r,ads={Skincare:4.5,Body:4,Home:5,Gifts:9,Hair:6.5}[cat],ship=3.6,fee=.029*price+.12,retc=ret*price*.8,profit=price-cogs-ship-fee-ads-retc;
+  const daily=units/90*(1+tr),cover=stock/daily;return{n,cat,type,col,price,cogs,units,ret,stock,tr,ads,ship,fee,retc,profit,margin:profit/price,rev:price*units,pr:profit*units,daily,cover}});
+const med=a=>{const s=[...a].sort((x,y)=>x-y);return s[Math.floor(s.length/2)]};const MU=med(P.map(p=>p.units)),MM=med(P.map(p=>p.margin));
+const QD={star:['Stars','#2f6b4f','High margin, high volume. Protect stock and keep feeding ads.'],gem:['Hidden gems','#a06a10','High margin, still small. Scale ads and feature on the homepage.'],trap:['Volume traps','#c2605b','Sells a lot, earns little. Raise the price or bundle it.'],cut:['Fix or cut','#6b7470','Low margin, low volume. Rework cost or retire it.']};
+P.forEach(p=>p.q=p.margin>=MM?(p.units>=MU?'star':'gem'):(p.units>=MU?'trap':'cut'));
+const TOTR=P.reduce((a,p)=>a+p.rev,0),TOTP=P.reduce((a,p)=>a+p.pr,0);
+
+/* ============ time series ============ */
+const HOL=d=>{const m=d.getMonth(),dd=d.getDate();let f=1;if(m===10&&dd===27)f=3.3;if(m===10&&dd===28)f=2.1;if(m===10&&dd===30)f=2.6;if(m===10&&dd>=20&&dd<27)f*=1.15;if(m===11&&dd<=20)f*=1.3+(dd/20)*.3;if(m===11&&dd>=24&&dd<=26)f=.55;if(m===11&&dd>27)f=.9;if(m===0)f*=.74;return f};
+const WK=[.92,1.04,1.02,1,1.03,.98,1.01];
+let SALES=[];sd=31;for(let k=-89;k<=0;k++){const d=dAt(k),base=5200+(k+89)*14;const v=base*WK[d.getDay()]*HOL(d)*(1+gauss()*.07);SALES.push({d,v,p:v*(.31+gauss()*.02)-(HOL(d)>2?v*.08:0)})}
+SALES[SALES.length-1].v*=.55;SALES[SALES.length-1].p*=.55;
+function fcast(S){const n=S.length,adj=S.map(s=>s.v/HOL(s.d)/WK[s.d.getDay()]),last=adj.slice(-28),lvl=last.reduce((a,b)=>a+b,0)/28;
+ const w=[0,1,2,3].map(m=>adj.slice(n-7*(4-m),n-7*(3-m)).reduce((a,b)=>a+b,0)/7),sl=(-1.5*w[0]-.5*w[1]+.5*w[2]+1.5*w[3])/5/7;
+ let e=0;last.forEach((v,j)=>e+=((v-(lvl+sl*(j-13.5)))/lvl)**2);const sg=Math.sqrt(e/28);const out=[];
+ for(let h=1;h<=30;h++){const d=new Date(S[n-1].d.getTime()+h*864e5),m=(lvl+sl*(14.5+h))*WK[d.getDay()]*HOL(d),b=1.28*sg*m*Math.sqrt(1+h/10);out.push({d,v:m,lo:m-b,hi:m+b})}return out}
+let FC=fcast(SALES);
+
+/* ============ live store ============ */
+const CITIES=['London','Leeds','Dublin','Amsterdam','Berlin','Paris','Toronto','New York','Austin','Seattle','Sydney','Melbourne','Dubai','Karachi','Singapore','Oslo','Lisbon','Manchester'];
+const nowH=()=>{const d=new Date();return d.getHours()+d.getMinutes()/60};
+const HR=[.3,.2,.12,.1,.1,.15,.3,.6,.9,1.1,1.2,1.25,1.35,1.3,1.2,1.15,1.2,1.35,1.6,1.9,2.0,1.7,1.1,.6];
+const dayShare=h=>{let s=0,t=0;for(let i=0;i<24;i++){t+=HR[i];if(i<Math.floor(h))s+=HR[i]}s+=HR[Math.floor(h)]*(h%1);return s/t};
+const TF=FC[0].v*1.0;let todayRev=Math.round(TF*dayShare(nowH())),todayOrd=Math.round(todayRev/71.4);const yday=SALES[SALES.length-2];
+const wsum=P.reduce((a,p)=>a+p.daily,0);const pickP=()=>{let r=rnd()*wsum;for(const p of P){r-=p.daily;if(r<=0)return p}return P[0]};
+const ORD=[];
+function order(init){const p=pickP(),q=rnd()<.7?1:rnd()<.8?2:3,extra=rnd()<.35?pickP():null,amt=p.price*q+(extra?extra.price:0),c=CITIES[Math.floor(rnd()*CITIES.length)];
+ ORD.unshift({p,q,extra,amt,c,t:new Date()});ORD.length=Math.min(ORD.length,12);if(!init){todayRev+=amt;todayOrd++;pop(p)}renderOrders()}
+const ini=p=>p.n.split(' ').map(w=>w[0]).join('').slice(0,2);
+function renderOrders(){$('#orders').innerHTML=ORD.slice(0,6).map(o=>`<li><i style="background:${o.p.col==='#f4f2ee'||o.p.col==='#f1efe9'||o.p.col==='#dfe7ea'?'#9aa79f':o.p.col}">${ini(o.p)}</i><div><b>${esc(o.p.n)}${o.q>1?' ×'+o.q:''}${o.extra?' + '+esc(o.extra.n):''}</b><span>${esc(o.c)} · ${o.t.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</span></div><b class="num">${usd2(o.amt)}</b></li>`).join('')}
+function live(){const ys=yday.v*dayShare(nowH()),ch=todayRev/ys-1;$('#rev').textContent='$'+Math.round(todayRev).toLocaleString('en-US');
+ $('#vs').textContent=`${ch>=0?'+':''}${Math.round(ch*100)}% vs the same time yesterday · forecast for the day ${usd(TF)}`;
+ const vis=Math.round(60+140*HR[Math.floor(nowH())]+rnd()*12);$('#vis').textContent=vis+' visitors now';
+ $('#tg').innerHTML=[['Orders',todayOrd],['Avg order',usd2(todayRev/Math.max(1,todayOrd))],['Conversion','3.9%'],['Repeat buyers','41%']].map(k=>`<div><small>${k[0]}</small><b class="num">${k[1]}</b></div>`).join('')}
+function sparkline(){const s=$('#spark'),W=s.clientWidth,H=s.clientHeight;if(!W)return;const h=Math.floor(nowH());let cum=0,tot=HR.reduce((a,b)=>a+b,0),pts=[],fpts=[];
+ for(let i=0;i<=24;i++){const v=TF*cum/tot;(i<=h?pts:fpts).push([i/24*W,H-4-v/TF*(H-10)]);if(i===h)fpts.push([i/24*W,H-4-v/TF*(H-10)]);cum+=HR[i]||0}
+ s.innerHTML=`<path d="M${pts.map(p=>p.join(',')).join('L')}" fill="none" stroke="#7fe0a8" stroke-width="2.5"/><path d="M${fpts.map(p=>p.join(',')).join('L')}" fill="none" stroke="#7fe0a8" stroke-width="2" stroke-dasharray="4 4" opacity=".5"/><text x="${W}" y="12" font-size="11" text-anchor="end" fill="#a9c3b4">today vs forecast</text>`}
+new ResizeObserver(sparkline).observe($('#spark'));
+{const r30=SALES.slice(-30).reduce((a,s)=>a+s.v,0),p30=SALES.slice(-60,-30).reduce((a,s)=>a+s.v,0),n30=SALES.slice(-30).reduce((a,s)=>a+s.p,0),np=SALES.slice(-60,-30).reduce((a,s)=>a+s.p,0);
+ const K=[['Revenue · 30 days',usd(r30),r30/p30-1],['Net profit · 30 days',usd(n30),n30/np-1],['True margin',pct(n30/r30),-.02],['Repeat customer rate','41%',.03],['Cost to win a customer','$33.10',-.06]];
+ $('#k30').innerHTML=K.map((k,i)=>{const good=i===4?k[2]<0:k[2]>=0;return`<div><small>${k[0]}</small><b class="num">${k[1]}</b><em class="${good?'up':'dn'}">${k[2]>=0?'▲':'▼'} ${Math.abs(Math.round(k[2]*100))}${i===2||i===3?' pts':'%'} vs prior 30 days</em></div>`}).join('')}
+
+/* ============ 3D flagship store ============ */
+const order2=[...P].sort((a,b)=>b.rev-a.rev),RMAX=Math.max(...P.map(p=>p.rev));
+const host=$('#stage'),cv=$('#cv'),ov=$('#ov'),tt=$('#ttip');
+const SMALL=innerWidth<760,COARSE=matchMedia('(pointer:coarse)').matches;
+const R=new THREE.WebGLRenderer({canvas:cv,antialias:false,powerPreference:'high-performance'});
+R.setPixelRatio(Math.min(SMALL?1.5:2,devicePixelRatio));R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=.82;R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x1b1a18);
+const pmrem=new THREE.PMREMGenerator(R);scene.environment=pmrem.fromScene(new RoomEnvironment(),.04).texture;
+RectAreaLightUniformsLib.init();
+const cam=new THREE.PerspectiveCamera(42,1,.02,100);cam.position.set(0,1.6,11);
+const ctl=new OrbitControls(cam,cv);ctl.enableDamping=true;ctl.dampingFactor=.07;ctl.target.set(0,1.2,-3);ctl.maxPolarAngle=Math.PI*.495;ctl.minDistance=.3;ctl.maxDistance=14;ctl.enableZoom=false;ctl.screenSpacePanning=true;
+if(COARSE)ctl.enabled=false;
+const rt=new THREE.WebGLRenderTarget(4,4,{samples:SMALL?0:4,type:THREE.HalfFloatType});
+const comp=new EffectComposer(R,rt);comp.addPass(new RenderPass(scene,cam));const bloom=new UnrealBloomPass(new THREE.Vector2(4,4),.45,.5,2.4);comp.addPass(bloom);comp.addPass(new OutputPass());
+const tex=(w,h,draw,rep)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;if(rep){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep[0],rep[1])}return t};
+const shadowy=o=>{o.castShadow=o.receiveShadow=true;return o};
+const mesh=(g,m,x=0,y=0,z=0,p=scene)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);p.add(o);return shadowy(o)};
+
+/* --- room --- */
+sd=4242;const RW=12,RD=9,HT=3.6;
+const floorT=tex(1024,1024,(x,W,H)=>{const rows=8,rh=H/rows;for(let r=0;r<rows;r++){let px=-rnd()*300;while(px<W){const len=240+rnd()*340,l=50+rnd()*9;x.fillStyle=`hsl(${28+rnd()*6},${34+rnd()*10}%,${l}%)`;x.fillRect(px,r*rh,len,rh);
+ for(let g=0;g<16;g++){x.strokeStyle=`rgba(90,55,25,${.05+rnd()*.09})`;x.lineWidth=.8+rnd()*1.8;x.beginPath();const y=r*rh+rnd()*rh;x.moveTo(px,y);x.bezierCurveTo(px+len*.3,y+rnd()*8-4,px+len*.6,y+rnd()*8-4,px+len,y+rnd()*6-3);x.stroke()}
+ x.fillStyle='rgba(50,30,12,.5)';x.fillRect(px,r*rh,2,rh);px+=len}x.fillStyle='rgba(50,30,12,.45)';x.fillRect(0,r*rh,W,2)}},[6,6]);
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(RW,RD),new THREE.MeshPhysicalMaterial({map:floorT,roughness:.5,clearcoat:.35,clearcoatRoughness:.4}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+const plaster=new THREE.MeshStandardMaterial({color:0xefe9e1,roughness:.95}),oak=new THREE.MeshStandardMaterial({color:0xb78655,roughness:.55}),oakL=new THREE.MeshStandardMaterial({color:0xcaa070,roughness:.5});
+const black=new THREE.MeshStandardMaterial({color:0x1d1e1d,roughness:.45,metalness:.6}),brass=new THREE.MeshStandardMaterial({color:0xc9a15c,roughness:.22,metalness:1}),stone=new THREE.MeshPhysicalMaterial({color:0xe9e5df,roughness:.28,clearcoat:.6});
+{const bw=new THREE.Mesh(new THREE.PlaneGeometry(RW,HT),plaster);bw.position.set(0,HT/2,-RD/2);bw.receiveShadow=true;scene.add(bw);
+ const rw=new THREE.Mesh(new THREE.PlaneGeometry(RD,HT),plaster);rw.rotation.y=-Math.PI/2;rw.position.set(RW/2,HT/2,0);rw.receiveShadow=true;scene.add(rw);
+ const ce=new THREE.Mesh(new THREE.PlaneGeometry(RW,RD),new THREE.MeshStandardMaterial({color:0xe6e0d8,roughness:1,emissive:0x8d867d,emissiveIntensity:.55}));ce.rotation.x=Math.PI/2;ce.position.y=HT;scene.add(ce);
+ const X=-RW/2-.08,wz0=-2.6,wz1=1.6,wy0=.75,wy1=3.0;
+ mesh(new THREE.BoxGeometry(.16,wy0,RD),plaster,X,wy0/2,0);mesh(new THREE.BoxGeometry(.16,HT-wy1,RD),plaster,X,(wy1+HT)/2,0);
+ mesh(new THREE.BoxGeometry(.16,wy1-wy0,wz0+RD/2),plaster,X,(wy0+wy1)/2,(-RD/2+wz0)/2);mesh(new THREE.BoxGeometry(.16,wy1-wy0,RD/2-wz1),plaster,X,(wy0+wy1)/2,(wz1+RD/2)/2);
+ for(const z of [-1.55,-.5,.55])mesh(new THREE.BoxGeometry(.06,wy1-wy0,.05),black,X+.02,(wy0+wy1)/2,z);mesh(new THREE.BoxGeometry(.06,.05,wz1-wz0),black,X+.02,1.95,(wz0+wz1)/2);
+ const sky=tex(256,256,(x,W,H)=>{const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#cfe3f2');g.addColorStop(.6,'#eef3ee');g.addColorStop(1,'#a9c19a');x.fillStyle=g;x.fillRect(0,0,W,H)});
+ const win=new THREE.Mesh(new THREE.PlaneGeometry(wz1-wz0,wy1-wy0),new THREE.MeshBasicMaterial({map:sky,color:new THREE.Color(3,3,3)}));win.rotation.y=Math.PI/2;win.position.set(X-.3,(wy0+wy1)/2,(wz0+wz1)/2);scene.add(win);
+ const sk=new THREE.MeshStandardMaterial({color:0xf6f3ee,roughness:.6});mesh(new THREE.BoxGeometry(RW,.1,.02),sk,0,.05,-RD/2+.01);mesh(new THREE.BoxGeometry(.02,.1,RD),sk,RW/2-.01,.05,0)}
+const sun=new THREE.DirectionalLight(0xfff0d8,2.6);sun.position.set(-12,8.5,1.2);sun.target.position.set(1,0,-.5);scene.add(sun,sun.target);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-9,right:9,top:9,bottom:-9,near:1,far:30});sun.shadow.bias=-.0003;sun.shadow.normalBias=.02;
+scene.add(new THREE.HemisphereLight(0xfff6ea,0x6b5a48,.2));
+/* back wall: oak slats + shelving */
+const SX=6.4,SZ=-RD/2+.2,LV=[.9,1.36,1.82];
+{const n=Math.round(7.4/.065),im=new THREE.InstancedMesh(new THREE.BoxGeometry(.038,HT-.1,.022),oakL,n),m=new THREE.Matrix4();for(let i=0;i<n;i++){m.makeTranslation(-3.7+i*.065,HT/2,-RD/2+.015);im.setMatrixAt(i,m)}im.receiveShadow=true;scene.add(im);
+ mesh(new RoundedBoxGeometry(SX+.2,.86,.48,3,.02),new THREE.MeshStandardMaterial({color:0xf2ede6,roughness:.6}),0,.43,SZ+.06);
+ mesh(new RoundedBoxGeometry(SX+.24,.04,.52,2,.01),oak,0,.88,SZ+.06);
+ for(let i=1;i<6;i++)mesh(new THREE.BoxGeometry(.008,.7,.005),black,-SX/2+i*SX/6,.43,SZ+.305);
+ for(const y of LV.slice(1)){mesh(new RoundedBoxGeometry(SX,.04,.32,2,.008),oak,0,y-.02,SZ);
+  const led=new THREE.Mesh(new THREE.BoxGeometry(SX-.1,.01,.012),new THREE.MeshStandardMaterial({color:0x000000,emissive:0xffd9a8,emissiveIntensity:9}));led.position.set(0,y-.045,SZ+.13);scene.add(led);
+  const ra=new THREE.RectAreaLight(0xffe0b4,5,SX-.2,.06);ra.position.set(0,y-.05,SZ+.08);ra.rotation.x=-Math.PI/2;scene.add(ra)}
+ const sign=tex(1024,256,(x,W,H)=>{x.fillStyle='#2f6b4f';x.font='italic 150px "Instrument Serif",Georgia,serif';x.textAlign='center';x.textBaseline='middle';x.fillText('Verdure',W/2,H/2+8)});
+ const sg=new THREE.Mesh(new THREE.PlaneGeometry(2.2,.55),new THREE.MeshStandardMaterial({map:sign,transparent:true,roughness:.4,metalness:.2}));sg.position.set(0,2.55,-RD/2+.04);scene.add(sg)}
+/* table, plinth, counter, rug, pendants, plants */
+const TB={x:.5,z:.9,y:.78};
+{mesh(new RoundedBoxGeometry(2.2,.06,1.05,3,.02),oak,TB.x,TB.y-.03,TB.z);for(const dx of [-.95,.95])for(const dz of [-.4,.4])mesh(new THREE.BoxGeometry(.04,TB.y-.06,.04),black,TB.x+dx,(TB.y-.06)/2,TB.z+dz);
+ const rug=tex(512,512,(x,W,H)=>{for(let r=W/2;r>0;r-=3){x.fillStyle=`hsl(36,${28+rnd()*8}%,${70+rnd()*8}%)`;x.beginPath();x.arc(W/2,H/2,r,0,7);x.fill()}});
+ const rg=new THREE.Mesh(new THREE.CircleGeometry(1.7,64),new THREE.MeshStandardMaterial({map:rug,roughness:1}));rg.rotation.x=-Math.PI/2;rg.position.set(TB.x,.004,TB.z);rg.receiveShadow=true;scene.add(rg)}
+const PL={x:-2.4,z:1.2};mesh(new THREE.CylinderGeometry(.34,.36,.95,48),stone,PL.x,.475,PL.z);mesh(new THREE.CylinderGeometry(.36,.36,.02,48),brass,PL.x,.96,PL.z);
+const CT={x:4.55,z:.2};
+{mesh(new RoundedBoxGeometry(.7,1,2.1,3,.02),new THREE.MeshStandardMaterial({color:0xd9c3a5,roughness:.65}),CT.x,.5,CT.z);mesh(new RoundedBoxGeometry(.8,.05,2.2,3,.015),stone,CT.x,1.02,CT.z)}
+const posC=document.createElement('canvas');posC.width=640;posC.height=420;const posT=new THREE.CanvasTexture(posC);posT.colorSpace=THREE.SRGBColorSpace;
+{const st=new THREE.Group();mesh(new THREE.CylinderGeometry(.05,.07,.02,24),black,0,0,0,st);mesh(new THREE.CylinderGeometry(.012,.012,.18,12),black,0,.09,0,st);const fr=mesh(new RoundedBoxGeometry(.34,.24,.015,2,.006),black,0,.24,0,st);fr.rotation.x=-.3;
+ const scr=new THREE.Mesh(new THREE.PlaneGeometry(.315,.215),new THREE.MeshBasicMaterial({map:posT,color:new THREE.Color(1.4,1.4,1.4)}));scr.position.set(0,.24,.009);scr.rotation.x=-.3;st.add(scr);st.position.set(CT.x-.05,1.045,CT.z+.55);st.rotation.y=-Math.PI/2;scene.add(st)}
+function drawPOS(){const x=posC.getContext('2d'),W=640,H=420;x.fillStyle='#0f1512';x.fillRect(0,0,W,H);x.fillStyle='#9fd3b4';x.font='italic 44px "Instrument Serif",serif';x.fillText('Verdure · today',34,64);
+ x.fillStyle='#fff';x.font='800 104px Manrope,sans-serif';x.fillText('$'+Math.round(todayRev).toLocaleString('en-US'),30,180);x.fillStyle='#a9c3b4';x.font='600 34px Manrope,sans-serif';x.fillText(todayOrd+' orders · avg $'+(todayRev/Math.max(1,todayOrd)).toFixed(2),34,236);
+ const h=Math.floor(nowH());for(let i=0;i<24;i++){const v=HR[i]/2.1;x.fillStyle=i<=h?'#7fe0a8':'#2b3a32';x.fillRect(34+i*24,H-30-v*120,18,v*120)}posT.needsUpdate=true}
+const bagM=new THREE.MeshStandardMaterial({color:0xc8a57a,roughness:.85,side:THREE.DoubleSide});
+function bag(x,y,z,s=1){const g=new THREE.Group();const b=new THREE.Mesh(new THREE.BoxGeometry(.32,.36,.15),[bagM,bagM,new THREE.MeshBasicMaterial({visible:false}),bagM,bagM,bagM]);b.position.y=.18;shadowy(b);g.add(b);
+ const lab=tex(256,256,(c,W,H)=>{c.fillStyle='#c8a57a';c.fillRect(0,0,W,H);c.fillStyle='#2f4a3b';c.font='italic 64px "Instrument Serif",serif';c.textAlign='center';c.fillText('Verdure',W/2,H/2+20)});
+ const lp=new THREE.Mesh(new THREE.PlaneGeometry(.22,.22),new THREE.MeshStandardMaterial({map:lab,roughness:.85}));lp.position.set(0,.2,.076);g.add(lp);
+ for(const dx of [-.07,.07]){const h=new THREE.Mesh(new THREE.TorusGeometry(.05,.005,8,24,Math.PI),new THREE.MeshStandardMaterial({color:0x2f4a3b,roughness:.7}));h.position.set(dx,.36,0);g.add(h)}
+ g.position.set(x,y,z);g.scale.setScalar(s);scene.add(g);return g}
+const BAG=bag(CT.x,1.045,CT.z-.45);BAG.rotation.y=-Math.PI/2;bag(CT.x+.12,0,CT.z-1.35,.9).rotation.y=-1.2;bag(CT.x-.1,0,CT.z-1.55,.85).rotation.y=-1.9;
+const flames=[];
+for(const [px,pz] of [[TB.x-.55,TB.z],[TB.x+.55,TB.z],[PL.x,PL.z]]){const g=new THREE.Group();mesh(new THREE.CylinderGeometry(.003,.003,3.6-2.2,6),black,0,(3.6-2.2)/2+2.2,0,g).castShadow=false;
+ const sh=new THREE.Mesh(new THREE.SphereGeometry(.19,40,20,0,Math.PI*2,0,Math.PI/2),new THREE.MeshStandardMaterial({color:0xc9a15c,roughness:.25,metalness:1,side:THREE.DoubleSide}));sh.position.y=2.05;g.add(sh);
+ const bl=new THREE.Mesh(new THREE.SphereGeometry(.05,20,12),new THREE.MeshStandardMaterial({color:0,emissive:0xffcf8a,emissiveIntensity:14}));bl.position.y=2.02;g.add(bl);
+ const sp=new THREE.SpotLight(0xffd6a0,px===PL.x?16:5,0,px===PL.x?.42:.75,.6,2);sp.position.set(0,1.98,0);sp.target.position.set(0,0,0);g.add(sp,sp.target);if(px===PL.x){sp.castShadow=true;sp.shadow.mapSize.set(1024,1024)}
+ g.position.set(px,0,pz);scene.add(g)}
+const leafM=new THREE.MeshStandardMaterial({color:0x3e6a3a,roughness:.55,side:THREE.DoubleSide}),potM=new THREE.MeshStandardMaterial({color:0xb9b2a8,roughness:.85});
+function plant(px,pz,h){const g=new THREE.Group();mesh(new THREE.CylinderGeometry(.24,.19,.5,32),potM,0,.25,0,g);mesh(new THREE.CylinderGeometry(.22,.22,.02,32),new THREE.MeshStandardMaterial({color:0x3a2b1e,roughness:1}),0,.48,0,g);
+ const sh=new THREE.Shape();sh.moveTo(0,0);sh.quadraticCurveTo(.14,.2,0,.42);sh.quadraticCurveTo(-.14,.2,0,0);const lg=new THREE.ShapeGeometry(sh,8);const p=lg.attributes.position;for(let i=0;i<p.count;i++){const y=p.getY(i),x=p.getX(i);p.setZ(i,-y*y*.9+Math.abs(x)*.25)}lg.computeVertexNormals();
+ for(let i=0;i<18;i++){const a=i*2.4,t=.3+rnd()*.5,len=h*(.5+rnd()*.5);const stem=new THREE.Group();stem.position.y=.48;stem.rotation.set(Math.sin(a)*t,0,Math.cos(a)*t);g.add(stem);
+  const s=new THREE.Mesh(new THREE.CylinderGeometry(.006,.008,len,6),leafM);s.position.y=len/2;stem.add(s);const l=new THREE.Mesh(lg,leafM);l.position.y=len;l.rotation.set(-.4,a,0);l.scale.setScalar(.9+rnd()*.6);l.castShadow=true;stem.add(l)}
+ g.position.set(px,0,pz);scene.add(g)}
+plant(-5.3,-3.8,1.3);plant(5.2,-3.7,1.1);plant(-5.2,3.3,.9);
+
+/* --- products --- */
+const GLASS=new Set(['#a9651a','#b9d6e6','#6f6a66','#dfe7ea']);
+const capB=new THREE.MeshStandardMaterial({color:0x1f201f,roughness:.35,metalness:.3}),capG=brass;
+const lathe=(pts,seg=48)=>new THREE.LatheGeometry(pts.map(p=>new THREE.Vector2(p[0],p[1])),seg);
+const GEO={};const geo=(k,f)=>GEO[k]||(GEO[k]=f());
+function labelTex(p,paper){return tex(512,256,(x,W,H)=>{x.fillStyle=paper;x.fillRect(0,0,W,H);const L=new THREE.Color(paper),dark=.2126*L.r+.7152*L.g+.0722*L.b>.45,ink=dark?'#24302a':'#f7f3ec';
+ x.fillStyle=ink;x.textAlign='center';x.font='700 22px Manrope,sans-serif';if('letterSpacing' in x)x.letterSpacing='8px';x.fillText('VERDURE',W/2,48);if('letterSpacing' in x)x.letterSpacing='0px';
+ const words=p.n.split(' ');const l1=words.slice(0,Math.ceil(words.length/2)).join(' '),l2=words.slice(Math.ceil(words.length/2)).join(' ');x.font='italic 62px "Instrument Serif",Georgia,serif';x.fillText(l1,W/2,118);if(l2)x.fillText(l2,W/2,176);
+ x.font='600 20px Manrope,sans-serif';x.globalAlpha=.75;x.fillText({dropper:'30 ml · 1 fl oz',jar:'50 ml · 1.7 fl oz',pump:'200 ml · 6.8 fl oz',tube:'50 ml · 1.7 fl oz',spray:'100 ml · 3.4 fl oz',candle:'220 g · 50 hours',diffuser:'100 ml · 12 weeks',box:'Gift set',pouch:'400 g'}[p.type],W/2,228);x.globalAlpha=1})}
+function skuMats(p){const g=GLASS.has(p.col),body=g?new THREE.MeshPhysicalMaterial({color:p.col,transmission:1,thickness:.004,roughness:p.col==='#dfe7ea'?.18:.05,ior:1.5,attenuationColor:new THREE.Color(p.col),attenuationDistance:.02,clearcoat:1}):new THREE.MeshPhysicalMaterial({color:p.col,roughness:.32,clearcoat:.7,clearcoatRoughness:.2});
+ const paper=g?'#f3eee6':p.col;return{body,label:new THREE.MeshStandardMaterial({map:labelTex(p,paper),roughness:.6}),cap:p.col==='#4f8f6c'||p.col==='#d9837a'?capG:capB}}
+function unit(p,M){const g=new THREE.Group(),add=(gg,m,y=0,x=0,z=0)=>{const o=new THREE.Mesh(gg,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;g.add(o);return o};
+ const band=(r,h,y)=>add(new THREE.CylinderGeometry(r,r,h,48,1,true,-Math.PI/2,Math.PI),M.label,y);
+ if(p.type==='dropper'){add(geo('dr',()=>lathe([[0,0],[.016,0],[.0175,.002],[.0175,.056],[.015,.063],[.008,.067],[.008,.073],[0,.073]])),M.body);band(.0178,.032,.03);add(geo('drc',()=>new THREE.CylinderGeometry(.0095,.0095,.013,24)),capG,.079);add(geo('drb',()=>lathe([[0,0],[.0075,0],[.0075,.014],[.006,.022],[0,.024]],20)),capB,.085)}
+ if(p.type==='jar'){add(geo('ja',()=>lathe([[0,0],[.03,0],[.032,.003],[.032,.038],[.03,.041],[.027,.043],[0,.043]])),M.body);band(.0323,.024,.02);add(geo('jl',()=>lathe([[0,0],[.0325,0],[.0332,.003],[.0332,.015],[.03,.018],[0,.018]])),M.cap,.043)}
+ if(p.type==='pump'){add(geo('pu',()=>lathe([[0,0],[.024,0],[.026,.003],[.026,.128],[.02,.14],[.011,.146],[.011,.152],[0,.152]])),M.body);band(.0262,.07,.06);add(geo('pc',()=>new THREE.CylinderGeometry(.0125,.0125,.013,24)),M.cap,.158);add(geo('ps',()=>new THREE.CylinderGeometry(.004,.004,.022,12)),M.cap,.175);
+  add(geo('ph',()=>new RoundedBoxGeometry(.03,.013,.014,2,.004)),M.cap,.19,.006);add(geo('pn',()=>new THREE.CylinderGeometry(.003,.003,.02,8).rotateZ(Math.PI/2)),M.cap,.19,.028)}
+ if(p.type==='tube'){add(geo('tu',()=>{const g=new THREE.CylinderGeometry(.018,.018,.13,40,24);g.translate(0,.065,0);const q=g.attributes.position;for(let i=0;i<q.count;i++){const t=q.getY(i)/.13;q.setX(i,q.getX(i)*(1+.3*t));q.setZ(i,q.getZ(i)*(1-.88*t*t))}g.computeVertexNormals();g.translate(0,.02,0);return g}),M.body);
+  add(geo('tc',()=>new THREE.CylinderGeometry(.013,.013,.02,24)),M.cap,.01);const lb=add(geo('tl',()=>{const g=new THREE.PlaneGeometry(.03,.06);return g}),M.label,.075,0,.0125);lb.rotation.x=-.12}
+ if(p.type==='spray'){add(geo('sp',()=>lathe([[0,0],[.02,0],[.021,.003],[.021,.1],[.016,.108],[.009,.112],[.009,.118],[0,.118]])),M.body);band(.0212,.05,.045);add(geo('sc',()=>new THREE.CylinderGeometry(.011,.011,.014,24)),capB,.124);add(geo('sh',()=>new RoundedBoxGeometry(.018,.022,.02,2,.004)),capB,.142,0,.002)}
+ if(p.type==='candle'){add(geo('cg',()=>lathe([[0,0],[.04,0],[.041,.004],[.041,.082],[.037,.082],[.037,.006],[0,.006]])),M.body);add(geo('cw',()=>new THREE.CylinderGeometry(.036,.036,.058,40)),new THREE.MeshStandardMaterial({color:0xf3ead9,roughness:.8}),.035);band(.0415,.03,.035);add(geo('ck',()=>new THREE.CylinderGeometry(.0012,.0012,.012,6)),capB,.07)}
+ if(p.type==='diffuser'){add(geo('df',()=>lathe([[0,0],[.03,0],[.032,.004],[.032,.07],[.02,.085],[.01,.09],[.01,.1],[0,.1]])),M.body);band(.0322,.035,.035);for(let i=0;i<8;i++){const s=add(geo('dr'+i,()=>new THREE.CylinderGeometry(.0013,.0013,.26,5).translate(0,.13,0)),new THREE.MeshStandardMaterial({color:0x5a4430,roughness:.8}),.095);s.rotation.set(Math.sin(i*2.1)*.22,0,Math.cos(i*2.1)*.22)}}
+ if(p.type==='box'){add(geo('bx',()=>new RoundedBoxGeometry(.24,.09,.17,3,.008)),M.body,.045);add(geo('br1',()=>new THREE.BoxGeometry(.242,.092,.02)),brass,.045);add(geo('br2',()=>new THREE.BoxGeometry(.02,.092,.172)),brass,.045);
+  for(const s of [-1,1]){const b=add(geo('bw',()=>new THREE.TorusGeometry(.022,.005,8,20)),brass,.095,s*.018);b.rotation.set(Math.PI/2,0,s*.5)}const lt=add(geo('bl',()=>new THREE.PlaneGeometry(.1,.05).rotateX(-Math.PI/2)),M.label,.0915,.06,.04)}
+ if(p.type==='pouch'){add(geo('po',()=>{const g=new THREE.BoxGeometry(.13,.18,.05,6,10,2);const q=g.attributes.position;for(let i=0;i<q.count;i++){const y=(q.getY(i)+.09)/.18;q.setZ(i,q.getZ(i)*(1-Math.max(0,y-.35)*1.25))}g.translate(0,.09,0);g.computeVertexNormals();return g}),M.body);add(geo('pl',()=>new THREE.PlaneGeometry(.08,.05)),M.label,.08,0,.026)}
+ const S=1.6;g.scale.setScalar(S);return g}
+/* bays */
+const bays=[],WALL=P.filter(p=>p.cat!=='Gifts'&&p.n!=='Fig Candle').sort((a,b)=>b.rev-a.rev),TABLE=P.filter(p=>p.cat==='Gifts'||p.n==='Fig Candle');
+const lvlOf=i=>i<6?1:i<12?2:0,BW=SX/6;
+const tagTex=p=>tex(384,128,(x,W,H)=>{const late=p.cover<21;x.fillStyle='#fbfaf7';x.fillRect(0,0,W,H);x.fillStyle=QD[p.q][1];x.fillRect(0,0,10,H);x.fillStyle='#17211c';x.font='700 26px Manrope,sans-serif';x.fillText(p.n,24,40);
+ x.font='800 40px Manrope,sans-serif';x.fillText('$'+p.price,24,90);x.font='700 22px Manrope,sans-serif';x.fillStyle='#5a6b62';x.fillText(usd(p.rev)+' · '+pct(p.margin)+' margin',140,88);
+ if(late){x.fillStyle='#c62f2f';x.fillRect(0,H-26,W,26);x.fillStyle='#fff';x.font='800 18px Manrope,sans-serif';x.fillText('SELLS OUT '+fd(dAt(Math.round(p.cover))).toUpperCase(),24,H-7)}});
+function bayFill(b){const p=b.p,M=b.M,n=Math.max(1,Math.min(b.max,Math.round(p.cover/7)));const proto=unit(p,M);const bb=new THREE.Box3().setFromObject(proto),w=bb.max.x-bb.min.x+.02,d=bb.max.z-bb.min.z+.02;
+ const perRow=Math.max(1,Math.floor((b.w-.06)/w)),rows=Math.ceil(n/perRow);b.units=[];for(let i=0;i<n;i++){const r=Math.floor(i/perRow),c=i%perRow,inRow=Math.min(perRow,n-r*perRow);const u=i?proto.clone():proto;
+  u.position.set(b.x+(c-(inRow-1)/2)*w,b.y,b.z+(rows>1?(r?-1:1)*d*.55:0)+b.dz);u.rotation.y=b.ry+(rnd()-.5)*.12;scene.add(u);b.units.push(u)}b.h=bb.max.y-bb.min.y}
+WALL.forEach((p,i)=>{const lv=lvlOf(i),col=i%6,b={p,M:skuMats(p),x:-SX/2+BW*(col+.5),y:LV[lv],z:SZ+.02,dz:0,w:BW,max:p.type==='box'?3:7,ry:0,kind:'wall'};bays.push(b);bayFill(b);
+ const tg=new THREE.Mesh(new THREE.PlaneGeometry(.21,.07),new THREE.MeshStandardMaterial({map:tagTex(p),roughness:.5}));tg.position.set(b.x,LV[lv]-(lv?.06:.075),SZ+(lv?.163:.335));scene.add(tg)});
+TABLE.forEach((p,i)=>{const pos=[[-.62,-.18],[.0,-.22],[.62,-.18],[0,.24]][i],b={p,M:skuMats(p),x:TB.x+pos[0],y:TB.y,z:TB.z+pos[1],dz:0,w:p.n==='Fig Candle'?.9:.62,max:p.type==='box'?3:6,ry:0,kind:'table'};bays.push(b);bayFill(b);
+ const tg=new THREE.Mesh(new THREE.PlaneGeometry(.21,.07),new THREE.MeshStandardMaterial({map:tagTex(p),roughness:.5}));tg.position.set(b.x,TB.y+.005,b.z+(i===3?.2:.16));tg.rotation.x=-Math.PI/2+.25;scene.add(tg)});
+/* lit candle flame on the table */
+{const fb=bays.find(b=>b.p.n==='Fig Candle');fb.units.forEach((u,i)=>{if(i>1)return;const f=new THREE.Mesh(new THREE.SphereGeometry(.006,12,8),new THREE.MeshBasicMaterial({color:new THREE.Color(6,3.4,1.2)}));f.scale.set(1,2.2,1);f.position.y=.082;u.add(f);
+ const l=new THREE.PointLight(0xffa860,.35,1.2,2);l.position.y=.1;u.add(l);flames.push({f,l,ph:rnd()*9})})}
+/* hero best seller on the plinth */
+const HERO=order2[0];const heroU=unit(HERO,skuMats(HERO));heroU.scale.setScalar(4.2);heroU.position.set(PL.x,.97,PL.z);scene.add(heroU);
+/* hit boxes + data beams */
+const hits=[],beams=[];
+bays.forEach(b=>{const h=new THREE.Mesh(new THREE.BoxGeometry(b.w*.95,.36,.4),new THREE.MeshBasicMaterial({visible:false}));h.position.set(b.x,b.y+.18,b.z);h.userData.b=b;scene.add(h);hits.push(h);
+ const hh=.12+.85*b.p.rev/RMAX,c=new THREE.Color(QD[b.p.q][1]).multiplyScalar(2.2);const g=new THREE.Group();const bm=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,1,24,1,true),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.75,side:THREE.DoubleSide,depthWrite:false}));bm.position.y=.5;g.add(bm);
+ const cap2=new THREE.Mesh(new THREE.SphereGeometry(.05,20,12),new THREE.MeshBasicMaterial({color:c.clone().multiplyScalar(1.6)}));cap2.position.y=1;g.add(cap2);const ring=new THREE.Mesh(new THREE.RingGeometry(.06,.1,32),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.7,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=.002;g.add(ring);
+ g.position.set(b.x,b.y+(b.h||.15)+.02,b.z+(b.kind==='wall'?.05:0));g.scale.set(1,.001,1);g.visible=false;scene.add(g);const el=document.createElement('div');el.className='bl';el.style.opacity=0;el.innerHTML=`${usd(b.p.rev)} <span>${pct(b.p.margin)}</span>`;ov.appendChild(el);beams.push({b,g,hh,el,cap:cap2})});
+const heroL=document.createElement('div');heroL.className='hero-l';heroL.innerHTML=`<b>Best seller: ${esc(HERO.n)}</b>${usd(HERO.rev)} in 90 days · ${pct(HERO.margin)} margin`;ov.appendChild(heroL);
+
+/* --- camera shots --- */
+const SHOTS=[['Overview',[5.4,2.7,5.6],[-.2,1.05,-1.4]],['Wall shelves',[.3,1.5,-.15],[0,1.3,-4.3]],['Gift table',[TB.x+.9,1.45,TB.z+1.5],[TB.x,TB.y,TB.z]],['Best seller',[PL.x+.9,1.5,PL.z+1.2],[PL.x,1.2,PL.z]],['Till',[CT.x-1.9,1.6,CT.z+1.5],[CT.x,1.12,CT.z+.15]]];
+$('#shots').innerHTML=SHOTS.map((s,i)=>`<button class="glass" type="button" data-i="${i}" aria-pressed="false">${s[0]}</button>`).join('');
+let tw=null;const ease=k=>k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
+function flyTo(p,t,dur=1.6){tw={p0:cam.position.clone(),t0:ctl.target.clone(),p1:new THREE.Vector3(...p),t1:new THREE.Vector3(...t),s:performance.now(),d:RM?1:dur*1000}}
+$('#shots').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const s=SHOTS[+b.dataset.i];$$('#shots button').forEach(x=>x.setAttribute('aria-pressed',x===b));flyTo(s[1],s[2])});
+/* --- data view --- */
+let dataOn=false,dk=0;$('#dataBtn').onclick=e=>{dataOn=!dataOn;e.currentTarget.setAttribute('aria-pressed',dataOn);beams.forEach(b=>b.g.visible=true);if(dataOn&&!sel)flyTo(SHOTS[0][1],SHOTS[0][2])};
+/* --- pointer --- */
+const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();let hover=null,sel=null,down=null;
+cv.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY};if(!COARSE)ctl.enableZoom=true});
+host.addEventListener('pointerleave',()=>{ctl.enableZoom=false;hover=null;tt.style.opacity=0});
+cv.addEventListener('pointermove',e=>{const r=cv.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(ndc,cam);const h=ray.intersectObjects(hits)[0];hover=h?h.object.userData.b:null;cv.style.cursor=hover?'pointer':'grab';
+ if(hover){const p=hover.p;tt.innerHTML=`<b>${esc(p.n)}</b> · ${hover.units.length} on shelf · ${usd(p.rev)}`;tt.style.left=Math.min(e.clientX-r.left+14,r.width-260)+'px';tt.style.top=(e.clientY-r.top-36)+'px';tt.style.opacity=1}else tt.style.opacity=0});
+cv.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down.x,e.clientY-down.y)>5)return;const r=cv.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(ndc,cam);const h=ray.intersectObjects(hits)[0];if(h)focusBay(h.object.userData.b)});
+cv.addEventListener('keydown',e=>{const k=Object.keys(SHOTS);if(e.key==='ArrowRight'||e.key==='ArrowLeft'){const i=(($$('#shots button').findIndex(b=>b.getAttribute('aria-pressed')==='true')+(e.key==='ArrowRight'?1:-1))+SHOTS.length)%SHOTS.length;$$('#shots button')[i].click()}});
+$('#explore').onclick=e=>{const on=e.currentTarget.getAttribute('aria-pressed')!=='true';e.currentTarget.setAttribute('aria-pressed',on);e.currentTarget.textContent=on?'Done exploring':'Explore in 3D';ctl.enabled=on;cv.style.touchAction=on?'none':'pan-y'};
+if(COARSE)cv.style.touchAction='pan-y';
+function focusBay(b){sel=b;card(b.p);const w=b.kind==='wall';flyTo(w?[b.x+.15,b.y+.28,b.z+1.05]:[b.x+.35,b.y+.55,b.z+.95],[b.x,b.y+.1,b.z])}
+/* --- live order → product flies to the bag --- */
+const flights=[];let packed=0;
+function pop(p){const b=bays.find(x=>x.p===p);if(!b)return;const u=b.units.find(x=>x.visible&&!x.userData.out);if(!u)return;
+ const c=u.clone();c.position.copy(u.position);c.rotation.copy(u.rotation);scene.add(c);u.visible=false;u.userData.out=performance.now();
+ const end=new THREE.Vector3();BAG.getWorldPosition(end);end.y+=.32;const mid=c.position.clone().lerp(end,.5);mid.y=Math.max(c.position.y,end.y)+1.1;flights.push({c,a:c.position.clone(),m:mid,e:end,s:performance.now(),u,amt:p.price})}
+const pr=new THREE.Vector3();
+function project(v,el,dx=0,dy=0){pr.copy(v).project(cam);const W=host.clientWidth,H=host.clientHeight;if(pr.z>1){el.style.display='none';return false}el.style.display='';el.style.transform=`translate(${(pr.x*.5+.5)*W+dx}px,${(-pr.y*.5+.5)*H+dy}px) translate(-50%,-50%)`;return true}
+function floatLabel(txt){const el=document.createElement('div');el.className='fly';el.textContent=txt;ov.appendChild(el);const v=new THREE.Vector3();BAG.getWorldPosition(v);v.y+=.6;project(v,el);setTimeout(()=>el.remove(),1700)}
+
+/* --- size + loop --- */
+let visible3d=true;new IntersectionObserver(es=>visible3d=es[0].isIntersecting,{threshold:0}).observe(host);
+const ro=new ResizeObserver(()=>{const w=host.clientWidth,h=host.clientHeight;R.setSize(w,h,false);comp.setSize(w,h);cam.aspect=w/h;cam.fov=cam.aspect<1?58:42;cam.updateProjectionMatrix()});ro.observe(host);
+let lastF=performance.now(),started=false,bagK=0;
+function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-lastF)/1000);lastF=now;
+ if(tw){const k=Math.min(1,(now-tw.s)/tw.d),e=ease(k);cam.position.lerpVectors(tw.p0,tw.p1,e);ctl.target.lerpVectors(tw.t0,tw.t1,e);if(k>=1)tw=null}
+ ctl.update();
+ dk+=((dataOn?1:0)-dk)*(RM?1:.06);R.toneMappingExposure=.82-dk*.5;bloom.strength=.45+dk*.5;
+ beams.forEach(o=>{o.g.scale.y=Math.max(.001,o.hh*ease(Math.min(1,dk*1.2)));o.g.visible=dk>.01;if(dk>.3&&o.b.p.rev>=order2[10].rev&&project(new THREE.Vector3(o.g.position.x,o.g.position.y+o.hh+.1,o.g.position.z),o.el))o.el.style.opacity=Math.min(1,(dk-.3)*2);else o.el.style.opacity=0});
+ heroU.rotation.y=RM?0:now/2600;project(new THREE.Vector3(PL.x,1.9,PL.z),heroL);heroL.style.opacity=1-dk;
+ flames.forEach(f=>{const k=.85+Math.sin(now/90+f.ph)*.08+Math.sin(now/37+f.ph)*.05;f.f.scale.set(k,2.2*k,k);f.l.intensity=.35*k});
+ for(let i=flights.length-1;i>=0;i--){const F=flights[i],k=Math.min(1,(now-F.s)/1500),e=ease(k),a=F.a,m=F.m,b=F.e;
+  F.c.position.set((1-e)*(1-e)*a.x+2*(1-e)*e*m.x+e*e*b.x,(1-e)*(1-e)*a.y+2*(1-e)*e*m.y+e*e*b.y,(1-e)*(1-e)*a.z+2*(1-e)*e*m.z+e*e*b.z);F.c.rotation.y+=dt*6;F.c.scale.setScalar(1.6*(1-e*.6));
+  if(k>=1){scene.remove(F.c);flights.splice(i,1);bagK=1;packed++;$('#bagN').textContent=packed+(packed===1?' bag':' bags')+' packed';floatLabel('+$'+F.amt);drawPOS()}}
+ bagK=Math.max(0,bagK-dt*2.5);BAG.scale.set(1+Math.sin(bagK*Math.PI*3)*bagK*.08,1-Math.sin(bagK*Math.PI*3)*bagK*.06,1);
+ bays.forEach(b=>b.units.forEach(u=>{if(u.userData.out&&now-u.userData.out>9000){u.visible=true;u.userData.out=0;u.userData.grow=1}if(u.userData.grow){u.userData.grow=Math.max(0,u.userData.grow-dt*2);u.scale.setScalar(1.6*(1-u.userData.grow))}}));
+ if(!visible3d&&started)return;comp.render();
+ if(!started){started=true;$('#opening').classList.add('out');setTimeout(()=>flyTo(SHOTS[0][1],SHOTS[0][2],RM?.01:3.2),300);$$('#shots button')[0].setAttribute('aria-pressed','true')}}
+
+/* --- product card --- */
+function card(p){const el=$('#pcard');if(!p){el.innerHTML=`<h3 style="font-size:20px;margin-bottom:6px">How to read the store</h3><p class="sub">Shelves are arranged by sales: eye level holds the six best sellers. Each product shows as many units as it has weeks of stock left.</p><div class="quads">${Object.values(QD).map(q=>`<div style="border-left:4px solid ${q[1]}"><b>${q[0]}</b>${q[2]}</div>`).join('')}</div><p class="sub" style="margin-top:12px">Click any shelf for its numbers. Switch on Data view for revenue beams.</p>`;return}
+ const q=QD[p.q],out=dAt(Math.round(p.cover)),reorder=p.cover<45;const rows=[['Price',p.price,'#2f6b4f'],['Product cost',-p.cogs,'#9aa79f'],['Pack & ship',-p.ship,'#9aa79f'],['Payment fees',-p.fee,'#9aa79f'],['Ads per unit',-p.ads,'#c2605b'],['Returns',-p.retc,'#c2605b'],['Profit',p.profit,p.profit>0?'#2f6b4f':'#c62f2f']];
+ el.innerHTML=`<button class="x" type="button" id="pcx" aria-label="Close product">×</button><span class="q" style="background:${q[1]}22;color:${q[1]}">${q[0]}</span><h3>${esc(p.n)}</h3><p class="sub">${p.cat} · ${usd2(p.price)} · ${p.units.toLocaleString('en-US')} sold in 90 days</p>
+ <div class="pk"><div><small>Revenue · 90 d</small><b>${usd(p.rev)}</b></div><div><small>Profit · 90 d</small><b>${usd(p.pr)}</b></div><div><small>True margin</small><b>${pct(p.margin)}</b></div><div><small>Sales trend</small><b style="color:${p.tr>=0?'#2f6b4f':'#c62f2f'}">${p.tr>=0?'+':''}${Math.round(p.tr*100)}%</b></div></div>
+ <div class="wf">${rows.map(r=>`<div><small>${r[0]}</small><i style="width:${Math.abs(r[1])/p.price*100}%;background:${r[2]}"></i><span>${r[1]<0?'−':''}${usd2(Math.abs(r[1]))}</span></div>`).join('')}</div>
+ <div class="pk"><div><small>In stock</small><b>${p.stock.toLocaleString('en-US')}</b></div><div><small>Runs out</small><b style="color:${reorder?'#c62f2f':'inherit'}">${p.cover>120?'120+ days':fd(out)}</b></div></div>
+ <div class="rec"><b>What to do</b>${q[2]}${reorder?` Reorder about ${Math.round(p.daily*60/50)*50} units this week to cover 60 days.`:''}${p.ret>.07?` Returns are high at ${pct(p.ret)}: check the product page and sizing.`:''}</div>`;
+ $('#pcx').onclick=()=>{sel=null;card(null);flyTo(SHOTS[0][1],SHOTS[0][2])}}
+card(null);drawPOS();
+{const mq=matchMedia('(max-width:900px)'),pc=$('#pcard');const place=()=>{if(mq.matches)host.after(pc);else host.appendChild(pc)};place();mq.addEventListener('change',place)}
+
+/* ============ charts ============ */
+const figs=[];const fig=(id,fn)=>{const s=$('#'+id);const d=()=>{if(s.clientWidth){fn(s,s.clientWidth,s.clientHeight);animPrep(s)}};figs.push(d);new ResizeObserver(d).observe(s)};
+const C=()=>({sage:cssv('--sage'),blush:cssv('--blush'),gold:cssv('--gold'),red:cssv('--red'),line:cssv('--line'),ink:cssv('--ink'),mut:cssv('--mut')});
+fig('f-trend',(s,W,H)=>{const c=C(),S=SALES,F=FC,n=S.length+F.length,L=46,B=22,T=10,x=i=>L+i/(n-1)*(W-L-6),mx=Math.max(...S.map(d=>d.v),...F.map(d=>d.hi))*1.05,y=v=>T+(1-v/mx)*(H-T-B);let o='';
+ [0,.5,1].forEach(k=>o+=`<line x1="${L}" x2="${W}" y1="${y(mx*k)}" y2="${y(mx*k)}" stroke="${c.line}"/><text x="${L-6}" y="${y(mx*k)+4}" font-size="11" text-anchor="end" opacity=".6">${usd(mx*k)}</text>`);
+ o+=`<path d="M${x(0)},${y(0)}${S.map((d,i)=>'L'+x(i)+','+y(d.v)).join('')}L${x(S.length-1)},${y(0)}Z" fill="${c.sage}" opacity=".12"/><path d="${S.map((d,i)=>(i?'L':'M')+x(i)+','+y(d.v)).join('')}" fill="none" stroke="${c.sage}" stroke-width="2"/>`;
+ o+=`<path d="${S.map((d,i)=>(i?'L':'M')+x(i)+','+y(Math.max(0,d.p))).join('')}" fill="none" stroke="${c.blush}" stroke-width="2"/>`;
+ const up=F.map((d,i)=>x(S.length+i)+','+y(d.hi)),dn=F.map((d,i)=>x(S.length+i)+','+y(Math.max(0,d.lo))).reverse();o+=`<polygon points="${up.join(' ')} ${dn.join(' ')}" fill="${c.gold}" opacity=".2"/><path d="M${x(S.length-1)},${y(S[S.length-1].v/.55)}${F.map((d,i)=>'L'+x(S.length+i)+','+y(d.v)).join('')}" fill="none" stroke="${c.gold}" stroke-width="2.4" stroke-dasharray="5 4"/>`;
+ const ann=(i,t)=>{const d=i<S.length?S[i]:F[i-S.length];o+=`<circle cx="${x(i)}" cy="${y(d.v)}" r="4" fill="${c.ink}"/><text x="${x(i)}" y="${y(d.v)-10}" font-size="11" text-anchor="middle" font-weight="700">${t}</text>`};
+ const bf=S.findIndex(d=>d.d.getMonth()===10&&d.d.getDate()===27);if(bf>=0)ann(bf,'Black Friday');const xm=F.findIndex(d=>d.d.getMonth()===11&&d.d.getDate()===18);if(xm>=0)ann(S.length+xm,'Last shipping days');
+ o+=`<line x1="${x(S.length-1)}" x2="${x(S.length-1)}" y1="${T}" y2="${H-B}" stroke="${c.ink}" opacity=".3"/>`;for(let i=0;i<n;i+=15){const d=i<S.length?S[i].d:F[i-S.length].d;o+=`<text x="${x(i)}" y="${H-6}" font-size="11" opacity=".6">${fd(d)}</text>`}s.innerHTML=o});
+const trIns=()=>{const f=FC.slice(0,30).reduce((a,d)=>a+d.v,0),pre=FC.filter(d=>d.d.getMonth()===11&&d.d.getDate()<=20).reduce((a,d)=>a+d.v,0),bf=SALES.find(d=>d.d.getMonth()===10&&d.d.getDate()===27);
+ $('#i-trend').textContent=`Next 30 days forecast: ${usd(f)}, with ${usd(pre)} of it before the last shipping day. Black Friday sold ${bf?usd(bf.v):'3×'} in a day but its discounts cut profit to ${bf?pct(bf.p/bf.v):'~23%'}.`};trIns();
+const FUN=[['Visits',186400],['Viewed a product',121200],['Added to cart',21800],['Reached checkout',11900],['Bought',7380]];
+fig('f-fun',(s,W,H)=>{const c=C(),L=W<480?110:140,rh=(H-10)/FUN.length;let o='';FUN.forEach((f,i)=>{const w=(W-L-60)*f[1]/FUN[0][1],y=5+i*rh;o+=`<text x="${L-10}" y="${y+rh/2+4}" font-size="12" text-anchor="end">${f[0]}</text><rect class="gx" style="--i:${i*3}" x="${L}" y="${y+4}" width="${w}" height="${rh-8}" rx="6" fill="${c.sage}" opacity="${1-i*.14}"/><text x="${L+w+6}" y="${y+rh/2+4}" font-size="12" font-weight="700">${(f[1]/1000).toFixed(1)}K${i?` <tspan fill="${c.red}">−${pct(1-f[1]/FUN[i-1][1])}</tspan>`:''}</text>`});s.innerHTML=o});
+$('#i-fun').textContent=`3.96% of visits buy. 82% of product viewers never add to cart, and checkout still loses 38%: showing shipping costs earlier is the quickest fix.`;
+const CH=[['Google Ads',22e3,92e3],['Meta Ads',38e3,121e3],['Email',1.2e3,58e3],['TikTok Ads',14e3,31e3],['Influencers',9e3,18e3],['Organic & direct',0,96e3]];
+fig('f-ch',(s,W,H)=>{const c=C(),L=W<480?100:120,rh=(H-10)/CH.length,mx=125e3;let o='';CH.forEach((r,i)=>{const y=5+i*rh,x=v=>(W-L-70)*v/mx;o+=`<text x="${L-10}" y="${y+rh/2+4}" font-size="12" text-anchor="end">${r[0]}</text><rect class="gx" style="--i:${i*2}" x="${L}" y="${y+5}" width="${x(r[2])}" height="${rh-10}" rx="5" fill="${c.sage}" opacity=".85"/><rect class="gx" style="--i:${i*2+1}" x="${L}" y="${y+rh/2-3}" width="${Math.max(r[1]?2:0,x(r[1]))}" height="6" rx="3" fill="${c.ink}" opacity=".55"/>
+ <text x="${L+x(r[2])+6}" y="${y+rh/2+4}" font-size="12" font-weight="700">${r[1]?(r[2]/r[1]).toFixed(1)+'×':'free'}</text>`});s.innerHTML=o});
+$('#i-ch').textContent=`Email returns 48× its cost and Google 4.2×. TikTok and influencers sit near 2×, below the 2.6× this brand needs to break even on a first order.`;
+const CO=[['Jun',1840,[100,24,17,14,12,11,10]],['Jul',1720,[100,26,18,15,13,12]],['Aug',1950,[100,25,18,15,13]],['Sep',2100,[100,27,20,16]],['Oct',2380,[100,28,21]],['Nov',4120,[100,17]]];
+fig('f-co',(s,W,H)=>{const c=C(),L=74,T=24,B=6,cw=(W-L)/7,rh=(H-T-B)/CO.length;let o='';for(let m=0;m<7;m++)o+=`<text x="${L+m*cw+cw/2}" y="14" font-size="11" text-anchor="middle" opacity=".6">${m?'Month '+m:'First'}</text>`;
+ CO.forEach((r,i)=>{const y=T+i*rh;o+=`<text x="${L-8}" y="${y+rh/2+4}" font-size="12" text-anchor="end">${r[0]} <tspan opacity=".55" font-size="11">${(r[1]/1000).toFixed(1)}K</tspan></text>`;r[2].forEach((v,m)=>{o+=`<rect x="${L+m*cw+1}" y="${y+1}" width="${cw-2}" height="${rh-2}" rx="4" fill="${m?c.sage:c.line}" opacity="${m?(.15+v/30).toFixed(2):1}"/><text x="${L+m*cw+cw/2}" y="${y+rh/2+4}" font-size="12" text-anchor="middle" font-weight="700" ${m&&v>20?'fill="#fff"':''}>${v}%</text>`})});s.innerHTML=o});
+$('#i-co').textContent=`About a quarter of new customers buy again within a month. The Black Friday cohort is the biggest but only 17% came back: discount hunters need a better second-order offer.`;
+const RFM=[['Champions',1240,.31,'#2f6b4f'],['Loyal',2860,.24,'#5d9a7a'],['At risk',1980,.17,'#c2605b'],['New',5100,.14,'#a06a10'],['Hibernating',6400,.09,'#8a948f'],["Can't lose",420,.05,'#7d3b38']];
+fig('f-rfm',(s,W,H)=>{let o='',x=0,y=0,w=W,h=H,items=[...RFM],rest=1;items.forEach((r,i)=>{const f=r[2]/rest;let rx,ry,rw,rh;if(w>=h){rw=i===items.length-1?w:w*f;rh=h;rx=x;ry=y;x+=rw;w-=rw}else{rh=i===items.length-1?h:h*f;rw=w;rx=x;ry=y;y+=rh;h-=rh}rest-=r[2];
+ o+=`<rect x="${rx+2}" y="${ry+2}" width="${Math.max(0,rw-4)}" height="${Math.max(0,rh-4)}" rx="10" fill="${r[3]}"/>${rw>70&&rh>40?`<text x="${rx+12}" y="${ry+24}" font-size="14" font-weight="800" fill="#fff">${r[0]}</text><text x="${rx+12}" y="${ry+42}" font-size="12" fill="#fff" opacity=".9">${pct(r[2])} of revenue${rw>190?' · '+r[1].toLocaleString('en-US'):''}</text>`:''}`});s.innerHTML=o});
+$('#i-rfm').textContent=`Champions are 7% of customers but 31% of revenue. 1,980 "at risk" customers used to spend well and have gone quiet: a win-back email is worth about $14K.`;
+const WF=[['Order value',71.4],['Discounts',-6.2],['Products',-17.9],['Pack & ship',-7.6],['Payment fees',-2.4],['Ads',-14.1],['Returns',-2.3],['Profit',20.9]];
+fig('f-wf',(s,W,H)=>{const c=C(),L=28,B=34,T=10,bw=(W-L)/WF.length,y=v=>T+(1-v/75)*(H-T-B);let o='',run=0;WF.forEach((r,i)=>{let a,b,col;if(i===0){a=0;b=r[1];run=r[1];col=c.sage}else if(i===WF.length-1){a=0;b=r[1];col=c.blush}else{a=run+r[1];b=run;run=a;col=r[0]==='Ads'?c.red:c.mut}
+ const x=L+i*bw+4;o+=`<rect class="gy" style="--i:${i*2}" x="${x}" y="${y(b)}" width="${bw-8}" height="${Math.max(2,y(a)-y(b))}" rx="4" fill="${col}" opacity="${i&&i<WF.length-1?.7:1}"/><text x="${x+(bw-8)/2}" y="${y(b)-5}" font-size="11" text-anchor="middle" font-weight="700">${r[1]<0?'−':''}$${Math.abs(r[1]).toFixed(1)}</text>
+ <text x="${x+(bw-8)/2}" y="${H-18}" font-size="${W<480?9:11}" text-anchor="middle" opacity=".75">${r[0].split(' ')[0]}</text>${r[0].includes(' ')?`<text x="${x+(bw-8)/2}" y="${H-5}" font-size="${W<480?9:11}" text-anchor="middle" opacity=".75">${r[0].split(' ').slice(1).join(' ')}</text>`:''}`});s.innerHTML=o});
+$('#i-wf').textContent=`From a $71.40 average order, $20.90 (29%) is profit. Ads are the second-biggest cost after the products themselves.`;
+{const out=[...P].sort((a,b)=>a.cover-b.cover).slice(0,6),c=C();$('#f-inv').innerHTML=out.map(p=>{const late=p.cover<21;return`<div class="row"><div><b>${esc(p.n)}</b><span>${p.stock} left · sells ${p.daily.toFixed(0)}/day</span></div><div class="bar"><i style="width:${Math.min(100,p.cover/60*100)}%;background:${late?c.red:p.cover<35?c.gold:c.sage}"></i></div><b class="num ${late?'dn':''}" style="white-space:nowrap">${late?'Out ':''}${fd(dAt(Math.round(p.cover)))}</b></div>`}).join('');
+ const late=out.filter(p=>p.cover<21);$('#i-inv').textContent=`${late.length} products run out before new stock could arrive, including ${late.slice(0,2).map(p=>p.n).join(' and ')}, right in the gifting rush. Expedite now.`}
+const BT=[['Vitamin C Serum','Daily Moisturiser',3.4,620],['Fig Candle','Cedar Candle',2.9,410],['Gentle Cleanser','Rose Toner',2.6,530],['Glow Gift Set','Hand Cream',2.2,240],['Hair Oil','Scalp Serum',2.1,95]];
+{const c=C();$('#f-bt').innerHTML=BT.map(b=>`<div class="row"><div><b>${esc(b[0])} + ${esc(b[1])}</b><span>${b[3]} orders together · 90 days</span></div><div class="bar"><i style="width:${b[2]/3.5*100}%;background:${c.sage}"></i></div><b class="num">${b[2]}×</b></div>`).join('');
+ $('#i-bt').textContent=`Serum and moisturiser are bought together 3.4× more than chance. A "Morning routine" bundle at 10% off could lift average order value by about $6.`}
+sd=77;const OH=[0,1,2,3,4,5,6].map(d=>HR.map((v,h)=>Math.max(0,v*(d===0||d===6?1.15:1)*(d===0&&h>=19&&h<=21?1.35:1)*14+gauss()*1.2)));
+{let m=[0,0,0];OH.forEach((r,d)=>r.forEach((v,h)=>{if(v>m[0])m=[v,d,h]}));const hh=m[2]%12||12,ap=m[2]<12?'am':'pm',pre=(m[2]-1+24)%24;$('#i-hr').textContent=`${DAY[m[1]]}day ${hh} ${ap} is the busiest hour of the week. Schedule emails and new ads for ${pre%12||12} ${pre<12?'am':'pm'} on ${DAY[m[1]]}days to meet it.`}
+
+/* ============ headline, live loop, CSV ============ */
+{const late=P.filter(p=>p.cover<21),gem=P.filter(p=>p.q==='gem').sort((a,b)=>b.margin-a.margin)[0],r30=SALES.slice(-30).reduce((a,s)=>a+s.v,0),p30=SALES.slice(-60,-30).reduce((a,s)=>a+s.v,0);
+ $('#finding').textContent=`Sales are up ${Math.round((r30/p30-1)*100)}% on the previous 30 days, but ${late.length} products will sell out before Christmas stock arrives, and ${gem.n} earns ${pct(gem.margin)} per sale yet sold only ${gem.units} units in 90 days.`}
+sd=999;for(let i=0;i<6;i++)order(true);live();
+setInterval(()=>{order(false);live()},RM?6000:3200);setInterval(sparkline,60000);
+$('#load').onclick=()=>{const rows=$('#paste').value.trim().split(/\r?\n/).map(l=>l.split(',').map(x=>x.trim())).filter(r=>/^\d{4}-\d{2}-\d{2}$/.test(r[0])&&isFinite(parseFloat(String(r[1]).replace(/[$,]/g,''))));
+ if(rows.length<28){$('#csvMsg').textContent='Please paste at least 28 days as date,revenue (for example 2026-10-01,4210).';return}
+ SALES=rows.map(r=>{const v=parseFloat(String(r[1]).replace(/[$,]/g,''));return{d:new Date(r[0]+'T00:00:00'),v,p:v*.3}});FC=fcast(SALES);trIns();figs.forEach(f=>f());$('#csvMsg').textContent=`Forecast built from ${rows.length} days. Profit is shown at an assumed 30% margin.`};
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>figs.forEach(f=>f()));
+new MutationObserver(()=>figs.forEach(f=>f())).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+/* ============ motion layer for the analytics ============ */
+function animPrep(s){s.querySelectorAll('path').forEach(p=>{if(p.getAttribute('fill')==='none'){p.classList.add('ln');try{p.style.setProperty('--len',Math.ceil(p.getTotalLength()))}catch(_){}}else if(!p.classList.length)p.classList.add('fd')});
+ s.querySelectorAll('polygon,circle,text,line').forEach(e=>{if(!e.classList.length)e.classList.add('fd')});s.querySelectorAll('.fd').forEach(e=>e.style.setProperty('--o',e.getAttribute('opacity')||1));s.querySelectorAll('rect').forEach((r,i)=>{if(!r.classList.length)r.classList.add('fd');r.style.setProperty('--i',i%40)})}
+const figIO=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('go');figIO.unobserve(e.target)}}),{threshold:.25});
+$$('.ana .fig').forEach(f=>figIO.observe(f));
+/* count-up on the 30-day tiles */
+function countUp(el){const t=el.textContent,m=t.match(/^([^0-9]*)([0-9][0-9.,]*)(.*)$/);if(!m||RM)return;const to=parseFloat(m[2].replace(/,/g,'')),dec=(m[2].split('.')[1]||'').length,comma=m[2].includes(','),s=performance.now();
+ const step=now=>{const k=Math.min(1,(now-s)/1300),e=1-Math.pow(1-k,3),v=to*e;el.textContent=m[1]+(comma?v.toLocaleString('en-US',{minimumFractionDigits:dec,maximumFractionDigits:dec}):v.toFixed(dec))+m[3];if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)}
+new IntersectionObserver((es,o)=>es.forEach(e=>{if(e.isIntersecting){e.target.querySelectorAll('b').forEach(countUp);o.unobserve(e.target)}}),{threshold:.4}).observe($('#k30'));
+/* trend chart: hover read-out */
+{const s=$('#f-trend');const hv=e=>{const W=s.clientWidth,H=s.clientHeight,r=s.getBoundingClientRect(),S=SALES,F=FC,n=S.length+F.length,L=46,B=22,T=10,i=Math.max(0,Math.min(n-1,Math.round((e.clientX-r.left-L)/(W-L-6)*(n-1))));
+ const d=i<S.length?S[i]:F[i-S.length],x=L+i/(n-1)*(W-L-6),mx=Math.max(...S.map(d=>d.v),...F.map(d=>d.hi))*1.05,y=v=>T+(1-v/mx)*(H-T-B);let g=s.querySelector('#hv');if(!g){g=document.createElementNS('http://www.w3.org/2000/svg','g');g.id='hv';s.appendChild(g)}
+ const lab=`${fd(d.d)} · ${usd(d.v)}${i<S.length?` · profit ${usd(Math.max(0,d.p))}`:' forecast'}`,tw=lab.length*6.6+16,tx=Math.min(Math.max(x-tw/2,L),W-tw);
+ g.innerHTML=`<line x1="${x}" x2="${x}" y1="${T}" y2="${H-B}" stroke="currentColor" opacity=".35"/><circle cx="${x}" cy="${y(d.v)}" r="5" fill="${i<S.length?cssv('--sage'):cssv('--gold')}" stroke="${cssv('--bg')}" stroke-width="2"/><rect x="${tx}" y="${T}" width="${tw}" height="24" rx="6" fill="${cssv('--ink')}"/><text x="${tx+8}" y="${T+16}" font-size="12" font-weight="700" fill="${cssv('--bg')}">${lab}</text>`};
+ s.addEventListener('pointermove',hv);s.addEventListener('pointerleave',()=>{const g=s.querySelector('#hv');if(g)g.innerHTML=''})}
+/* funnel: visitors flowing down, drop-offs falling away */
+{const cvf=$('#c-fun'),x=cvf.getContext('2d'),fs=$('#f-fun');let P2=[],vis=false,last=performance.now();new IntersectionObserver(es=>vis=es[0].isIntersecting).observe(cvf);
+ const G=()=>{const W=fs.clientWidth,H=fs.clientHeight,L=W<480?110:140,rh=(H-10)/FUN.length;return{W,H,L,rh,w:FUN.map(f=>(W-L-60)*f[1]/FUN[0][1])}};
+ const loop=now=>{requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;if(!vis||RM)return;const g=G(),pr=Math.min(2,devicePixelRatio);if(cvf.width!==Math.round(g.W*pr)){cvf.width=g.W*pr;cvf.height=g.H*pr}
+  x.setTransform(pr,0,0,pr,0,0);x.clearRect(0,0,g.W,g.H);for(let k=0;k<dt*55;k++)P2.push({i:0,x:g.L+6+Math.random()*(g.w[0]-12),y:5+4+Math.random()*(g.rh-8),vy:40+Math.random()*30,vx:0,a:1,lost:false});
+  const sage=cssv('--sage'),red=cssv('--red');
+  for(let j=P2.length-1;j>=0;j--){const p=P2[j];p.y+=p.vy*dt;p.x+=p.vx*dt;const top=5+(p.i+1)*g.rh+4;
+   if(!p.lost&&p.i<FUN.length-1&&p.y>top){if(Math.random()<FUN[p.i+1][1]/FUN[p.i][1]){p.i++;p.tx=g.L+6+Math.random()*Math.max(4,g.w[p.i]-12)}else{p.lost=true;p.vx=60+Math.random()*80;p.vy=10}}
+   if(p.tx!==undefined)p.x+=(p.tx-p.x)*Math.min(1,dt*6);if(p.lost||p.i===FUN.length-1&&p.y>5+p.i*g.rh+g.rh-6)p.a-=dt*1.6;
+   if(!p.lost&&p.i===FUN.length-1)p.vy=Math.max(8,p.vy*.96);if(p.a<=0||p.y>g.H){P2.splice(j,1);continue}
+   x.globalAlpha=Math.max(0,p.a)*.85;x.fillStyle=p.lost?red:p.i===FUN.length-1?'#e9b85a':'#ffffff';x.beginPath();x.arc(p.x,p.y,p.lost?1.6:2,0,7);x.fill()}x.globalAlpha=1};requestAnimationFrame(loop)}
+/* orders by hour: a 3D bar city */
+{const host2=$('#hr3d'),c2=$('#c-hr'),tip=$('#hrtip');const R2=new THREE.WebGLRenderer({canvas:c2,antialias:true,alpha:true});R2.setPixelRatio(Math.min(2,devicePixelRatio));R2.toneMapping=THREE.ACESFilmicToneMapping;R2.shadowMap.enabled=true;
+ const s2=new THREE.Scene();const pm2=new THREE.PMREMGenerator(R2);s2.environment=pm2.fromScene(new RoomEnvironment(),.04).texture;
+ const c2m=new THREE.PerspectiveCamera(32,1,.1,200);c2m.position.set(15,14,19);const oc=new OrbitControls(c2m,c2);oc.enableZoom=false;oc.enablePan=false;oc.enableDamping=true;oc.autoRotate=!RM;oc.autoRotateSpeed=.5;oc.target.set(0,1.2,0);oc.maxPolarAngle=Math.PI*.46;
+ if(COARSE){oc.enabled=false;c2.style.touchAction='pan-y'}
+ const dl=new THREE.DirectionalLight(0xffffff,2.2);dl.position.set(-8,16,10);dl.castShadow=true;dl.shadow.mapSize.set(1024,1024);Object.assign(dl.shadow.camera,{left:-16,right:16,top:10,bottom:-10});s2.add(dl);
+ const base=new THREE.Mesh(new RoundedBoxGeometry(25.5,.3,8.6,3,.1),new THREE.MeshStandardMaterial({color:0xe9ede9,roughness:.7}));base.position.y=-.15;base.receiveShadow=true;s2.add(base);
+ const mx=Math.max(...OH.flat()),N=168,im=new THREE.InstancedMesh(new RoundedBoxGeometry(.82,1,.82,2,.1).translate(0,.5,0),new THREE.MeshPhysicalMaterial({roughness:.3,clearcoat:.6}),N);im.castShadow=im.receiveShadow=true;s2.add(im);
+ const A=new THREE.Color('#d8e9de'),Bc=new THREE.Color('#2f6b4f'),Cc=new THREE.Color('#e9b85a'),tc=new THREE.Color(),m4=new THREE.Matrix4(),cells=[];
+ OH.forEach((r,d)=>r.forEach((v,h)=>{const t=v/mx;tc.copy(A).lerp(Bc,Math.min(1,t*1.4));if(t>.8)tc.lerp(Cc,(t-.8)/.2);cells.push({d,h,v,t});im.setColorAt(cells.length-1,tc)}));
+ const spr=(txt,x,z)=>{const c=document.createElement('canvas');c.width=128;c.height=64;const g=c.getContext('2d');g.fillStyle='#3d4a43';g.font='700 34px Manrope,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(txt,64,32);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true}));s.scale.set(1.6,.8,1);s.position.set(x,.35,z);s2.add(s)};
+ DAY.forEach((d,i)=>spr(d,-13,(i-3)*1.05));for(let h=0;h<24;h+=3)spr(String(h).padStart(2,'0')+':00',(h-11.5)*1.05,4.6);
+ let grow=0,go=false;new IntersectionObserver(es=>{if(es[0].isIntersecting)go=true;vis2=es[0].isIntersecting},{threshold:.2}).observe(host2);let vis2=false;
+ const ro2=new ResizeObserver(()=>{const w=host2.clientWidth,h=host2.clientHeight;R2.setSize(w,h,false);c2m.aspect=w/h;c2m.updateProjectionMatrix();c2m.position.setLength(w<480?36:28)});ro2.observe(host2);
+ const ray2=new THREE.Raycaster(),n2=new THREE.Vector2();let hov=-1;
+ c2.addEventListener('pointermove',e=>{const r=c2.getBoundingClientRect();n2.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);ray2.setFromCamera(n2,c2m);const h=ray2.intersectObject(im)[0];hov=h?h.instanceId:-1;
+  if(hov>=0){const c=cells[hov];tip.textContent=`${DAY[c.d]} ${String(c.h).padStart(2,'0')}:00 · ${c.v.toFixed(0)} orders`;tip.style.left=Math.min(e.clientX-r.left+12,r.width-170)+'px';tip.style.top=(e.clientY-r.top-34)+'px';tip.style.opacity=1}else tip.style.opacity=0});
+ c2.addEventListener('pointerleave',()=>{hov=-1;tip.style.opacity=0});
+ const loop2=()=>{requestAnimationFrame(loop2);if(!vis2)return;if(go&&grow<1)grow=Math.min(1,grow+(RM?1:.012));oc.update();
+  cells.forEach((c,i)=>{const k=Math.max(0,Math.min(1,grow*1.6-(c.h/24)*.6)),e=1-Math.pow(1-k,3),hh=Math.max(.02,(.15+c.t*6.5)*e)*(i===hov?1.08:1);m4.makeScale(1,hh,1).setPosition((c.h-11.5)*1.05,0,(c.d-3)*1.05);im.setMatrixAt(i,m4)});im.instanceMatrix.needsUpdate=true;R2.render(s2,c2m)};requestAnimationFrame(loop2)}
+
+requestAnimationFrame(frame);
+}
+</script>
+<!-- datadive-back -->
+<a href="/dashboards" id="dd-back" style="position:fixed;left:14px;bottom:14px;z-index:2147483000;display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:999px;background:rgba(10,14,25,.82);color:#fff;font:600 13px/1 Inter,system-ui,-apple-system,Segoe UI,sans-serif;text-decoration:none;border:1px solid rgba(255,255,255,.18);box-shadow:0 8px 24px rgba(0,0,0,.35);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)">&larr; All dashboards <span style="opacity:.6;font-weight:500">· Datadive</span></a>
+<!-- /datadive-back -->
+</body>
+</html>

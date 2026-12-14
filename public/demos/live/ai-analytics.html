@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ask your data — Datadive</title>
+<meta name="claude:search" content="An interactive AI data analyst demo: type a business question in plain English, watch the SQL write itself, and see thousands of sales records fly into a 3D chart. Built with Three.js on a night-blue stage with cobalt accents. Similar to text-to-SQL analytics tools and natural-language BI assistants.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: confident product demo with datasheet precision
+   IDEA: an instrument where a question becomes SQL, then a 3D chart
+   PICTURE: night-blue stage of glowing record-particles that regroup into answers
+   COLOUR+TYPE: cobalt #1240e0 strip, white and ink, pale #eef2ff zones; Space Grotesk 600 + Inter
+   LAYOUT: strip, title, ask bar, stage + readout panel, how-it-works, pilot band */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0d12,#e9ecf5);--mut:light-dark(#4a5170,#9aa3c4);--soft:light-dark(#eef2ff,#11162b);--line:light-dark(#d5dcf3,#232b4b);--co:#1240e0;--co2:light-dark(#1240e0,#7d97ff);--st:#070a14}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.gk{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;letter-spacing:-.01em}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}:focus-visible{outline:3px solid #7d97ff;outline-offset:2px}
+.scroll{overflow-x:auto}code,pre{font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}html{scroll-padding-top:72px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--co);color:#fff;padding:12px max(5vw,16px)}
+.top .wrap{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.logo{font:600 19px "Space Grotesk",sans-serif;display:flex;align-items:center;gap:9px}
+.logo i{width:20px;height:20px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,#9fe9e2 40%,#2ed3c6 70%,transparent 72%)}
+.top span{opacity:.85;font-size:14px}.top a{margin-left:auto;color:#fff;font-weight:600;font-size:14px;border:1px solid #ffffff80;border-radius:8px;padding:8px 14px;text-decoration:none}
+</style>
+<header class="top"><div class="wrap"><div class="logo"><i></i>Datadive</div><span>Ask your data · live demo</span><a href="#pilot">Get this on your data</a></div></header>
+
+<style>
+.hero{padding-bottom:20px}.hero h1{font-size:clamp(32px,4.6vw,52px);line-height:1.05;margin:0 0 14px;text-wrap:balance;max-width:20ch}
+.hero p{margin:0;max-width:62ch;color:var(--mut);font-size:17px}.note{font-size:13px;color:var(--mut);margin-top:10px}
+</style>
+<section class="band hero"><div class="wrap">
+<h1>Ask a question. Watch <span id="nrows">2,880</span> sales records answer it.</h1>
+<p>Type in plain English. The assistant writes the SQL, scans every record and rebuilds the data as a 3D chart you can spin. Each glowing dot is one row of the table.</p>
+<div class="note">Sample data: a fictional beauty and lifestyle brand, Jan 2025 to Dec 2026. Questions are matched to the table in your browser; no data leaves the page.</div>
+</div></section>
+
+<style>
+.app{padding:0 max(5vw,16px) 8px}.app>*{max-width:1240px;margin-inline:auto}
+.ask{display:flex;gap:10px;margin-bottom:12px}
+.ask input{flex:1;font-size:18px;padding:14px 16px;border:2px solid var(--line);border-radius:12px;background:var(--bg);min-height:54px}
+.ask input:focus{border-color:var(--co2);outline:none}
+.go{background:var(--co);color:#fff;border:0;border-radius:12px;padding:0 22px;font-weight:600;min-height:54px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:12px;scroll-snap-type:x proximity}
+.chips button{flex:none;border:1px solid var(--line);background:var(--soft);border-radius:999px;padding:9px 14px;font-size:14px;min-height:40px;white-space:nowrap}
+.chips button:hover{border-color:var(--co2)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 380px;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.stage{position:relative;background:var(--st);height:clamp(420px,64vh,660px);touch-action:pan-y;cursor:grab;overflow:hidden}
+@media(max-width:600px){.stage{height:420px}.ask{flex-direction:column}.legend{bottom:54px;right:14px}}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#labels{position:absolute;inset:0;pointer-events:none}
+.lb{position:absolute;left:0;top:0;font:500 12px Inter,sans-serif;color:#b9c4f0;white-space:nowrap;opacity:0;transition:opacity .5s}
+.lb.on{opacity:1}.lb.v{font:600 14px "Space Grotesk",sans-serif;color:#fff;text-shadow:0 0 12px #2a4bd9}.lb.f{color:#9fe9e2;font-style:italic}
+.status{position:absolute;left:14px;top:12px;right:14px;display:flex;gap:6px;flex-wrap:wrap;pointer-events:none}
+.status b{font:500 12px Inter,sans-serif;color:#8d9ad0;background:#ffffff0d;border:1px solid #ffffff14;border-radius:999px;padding:4px 10px;transition:.3s}
+.status b.ok{color:#9fe9e2;border-color:#2ed3c655}.status b.now{color:#fff;border-color:#7d97ff}
+.legend{position:absolute;left:14px;bottom:12px;right:120px;font-size:12px;color:#9aa6d6;pointer-events:none;display:flex;gap:12px;flex-wrap:wrap}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.reset{position:absolute;right:12px;bottom:10px;background:#ffffff14;color:#dfe5ff;border:1px solid #ffffff26;border-radius:8px;padding:8px 12px;font-size:13px;min-height:36px}
+</style>
+<section class="app" aria-label="Ask your data">
+<form class="ask" id="f"><input id="q" autocomplete="off" aria-label="Ask a question about the sales data" placeholder="e.g. Compare 2025 vs 2026 revenue by channel"><button class="go" type="submit">Ask</button></form>
+<div class="chips" id="chips"></div>
+<div class="grid">
+ <div class="stage" id="stage"><canvas id="cv"></canvas><div id="labels"></div>
+  <div class="status" id="status"></div><div class="legend" id="legend"></div>
+  <button class="reset" id="reset" type="button">Show all records</button></div>
+
+<style>
+.panel{background:var(--soft);padding:20px;display:flex;flex-direction:column;gap:14px}
+.intent{display:flex;gap:6px;flex-wrap:wrap}.intent span{font-size:12px;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:3px 8px;color:var(--mut)}
+.intent span b{color:var(--ink);font-weight:600}
+.sqlbox{position:relative;background:#0b1024;color:#d7deff;border-radius:10px;padding:12px 14px;min-height:96px}
+.sqlbox pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}.sqlbox .k{color:#7d97ff}.sqlbox .s{color:#9fe9e2}
+.cp{position:absolute;right:8px;top:8px;background:#ffffff14;border:1px solid #ffffff26;color:#dfe5ff;border-radius:6px;font-size:12px;padding:4px 9px}
+#answer{font-size:22px;line-height:1.2;margin:0;text-wrap:balance}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.kpis div{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px}
+.kpis small{display:block;font-size:12px;color:var(--mut)}.kpis b{font:600 clamp(17px,2vw,20px) "Space Grotesk",sans-serif;white-space:nowrap}
+.res{max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.res table{width:100%;border-collapse:collapse;font-size:13px}.res th,.res td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left}
+.res th{position:sticky;top:0;background:var(--bg);font-weight:600;color:var(--mut)}.res td.n,.res th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.up{color:light-dark(#0a7c72,#5fe0d3)}.dn{color:light-dark(#c0391b,#ff8f73)}
+.meta{font-size:12px;color:var(--mut)}
+</style>
+ <aside class="panel" aria-live="polite">
+  <div class="intent" id="intent"><span>Waiting for a question</span></div>
+  <div class="sqlbox"><button class="cp" id="cp" type="button">Copy</button><pre id="sql">-- SQL appears here</pre></div>
+  <h2 id="answer">All 2,880 records are on the stage. Ask anything.</h2>
+  <div class="kpis" id="kpis"></div>
+  <div class="res" id="res"></div>
+  <div class="meta" id="meta"></div>
+ </aside>
+</div>
+</section>
+
+<style>
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,3vw,32px)}
+@media(max-width:760px){.steps{grid-template-columns:minmax(0,1fr)}}
+.steps h3{font-size:20px;margin:0 0 6px}.steps p{margin:0;color:var(--mut)}
+.steps div{border-top:3px solid var(--co2);padding-top:14px}
+.sec h2{font-size:clamp(26px,3vw,34px);line-height:1.1;margin:0 0 22px;max-width:26ch;text-wrap:balance}
+.who{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media(max-width:900px){.who{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:520px){.who{grid-template-columns:minmax(0,1fr)}}
+.who div{background:var(--soft);border-radius:12px;padding:16px}.who b{display:block;font-family:"Space Grotesk",sans-serif;font-size:17px;margin-bottom:6px}
+.who q{display:block;color:var(--mut);font-size:15px}
+</style>
+<section class="band sec"><div class="wrap">
+<h2>Three steps happen every time you ask</h2>
+<div class="steps">
+ <div><h3>Understands the question</h3><p>It finds the measure (revenue, orders, average order value), how to group it, and any filters such as a year, quarter, region or product.</p></div>
+ <div><h3>Writes the SQL</h3><p>A readable query you can copy and run on your own warehouse: BigQuery, Snowflake, Postgres or a Shopify export.</p></div>
+ <div><h3>Shows the answer</h3><p>Every record moves into place: columns, a trend with a seasonal forecast, a year-on-year comparison, a region-by-channel grid or a share ring.</p></div>
+</div>
+</div></section>
+
+<section class="band sec" style="padding-top:0"><div class="wrap">
+<h2>Questions teams ask us to make instant</h2>
+<div class="who">
+ <div><b>E-commerce and DTC</b><q>Which channel grew fastest this year?</q></div>
+ <div><b>SaaS</b><q>Revenue by plan, last 6 months, with a forecast.</q></div>
+ <div><b>Clinics and services</b><q>Bookings by location and service this quarter.</q></div>
+ <div><b>Agencies</b><q>One client-ready view of every account's numbers.</q></div>
+</div>
+</div></section>
+
+<style>
+details.csv{max-width:1240px;margin:0 auto;border:1px solid var(--line);border-radius:12px;padding:14px 18px}
+details.csv summary{cursor:pointer;font-weight:600;min-height:28px}
+.csvrow{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px}
+details.csv textarea{width:100%;min-height:120px;margin-top:10px;border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--bg);font:13px ui-monospace,monospace}
+.btn{background:var(--co);color:#fff;border:0;border-radius:8px;padding:10px 16px;font-weight:600;min-height:44px}.btn2{background:transparent;color:var(--ink);border:1px solid var(--line)}
+#csvMsg{font-size:14px;color:var(--mut)}
+</style>
+<section class="band" style="padding-top:0"><details class="csv"><summary>Try it with your own CSV</summary>
+<p style="color:var(--mut);margin:8px 0 0">Columns needed: month (YYYY-MM), region, channel, category, revenue, orders. Up to 6,000 rows, processed only in this browser tab.</p>
+<div class="csvrow"><input type="file" id="file" accept=".csv,text/csv" aria-label="Choose a CSV file"><button class="btn" id="load" type="button">Load pasted data</button><button class="btn btn2" id="restore" type="button">Restore sample data</button></div>
+<textarea id="paste" aria-label="Paste CSV" placeholder="month,region,channel,category,revenue,orders&#10;2026-01,Europe,Online store,Skincare,5400,112"></textarea>
+<div id="csvMsg"></div></details></section>
+
+<style>
+.pilot{background:var(--co);color:#fff}.pilot .wrap{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px;align-items:center}
+@media(max-width:760px){.pilot .wrap{grid-template-columns:minmax(0,1fr)}}
+.pilot h2{font-size:clamp(28px,3.4vw,42px);line-height:1.08;margin:0 0 10px;text-wrap:balance}.pilot p{margin:0;opacity:.9;max-width:56ch}
+.pilot ul{margin:0;padding:0;list-style:none;display:grid;gap:8px}.pilot li{background:#ffffff14;border-radius:10px;padding:12px 14px}
+.pilot a{color:#fff;font-weight:600}
+footer{padding:20px max(5vw,16px);font-size:13px;color:var(--mut)}
+</style>
+<section class="band pilot" id="pilot"><div class="wrap">
+ <div><h2>Want this on your own numbers?</h2><p>Datadive builds dashboards and ask-your-data views on top of Shopify, spreadsheets, CRMs and databases. Start small and only pay if it's useful.</p></div>
+ <ul><li><b>$149 pilot:</b> one dashboard page on one data source, delivered in 5 days. Pay only if you're happy.</li>
+ <li>Email: <a href="mailto:datadive010@gmail.com">datadive010@gmail.com</a></li></ul>
+</div></section>
+<footer>Datadive · Interactive demo with fictional sample data · Built with Three.js</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const ml=m=>MON[+m.slice(5,7)-1]+' '+m.slice(0,4);
+const money=v=>v>=1e6?'$'+(v/1e6).toFixed(2)+'M':v>=1e3?'$'+(v/1e3).toFixed(v>=1e5?0:1)+'K':'$'+v.toFixed(2);
+const num=v=>v>=1e6?(v/1e6).toFixed(2)+'M':v>=1e4?(v/1e3).toFixed(1)+'K':Math.round(v).toLocaleString('en-US');
+const pct=v=>(v>=0?'+':'')+(v*100).toFixed(0)+'%';
+const MN={revenue:'Revenue',orders:'Orders',aov:'Avg order value'};
+const PAL=['#4f7cff','#2ed3c6','#ff6b3d','#e8ecff','#9db0ff','#ffb199','#7fe3d9','#c3cbe8'];
+
+/* ---------- sample data ---------- */
+let sd=11;const rnd=()=>{sd=sd+0x6D2B79F5|0;let t=Math.imul(sd^sd>>>15,1|sd);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+function sample(){sd=11;const REG={'North America':1,'Europe':.82,'UK':.55,'Australia':.38,'Middle East':.3,'Asia':.46},RG={'Middle East':1.45,'Asia':1.3},
+CH={'Online store':1,'Marketplace':.7,'Social shop':.32,'Wholesale':.55},CHG={'Online store':1.22,'Marketplace':1.16,'Social shop':1.9,'Wholesale':.86},
+CAT={'Skincare':1,'Fragrance':.8,'Apparel':.7,'Accessories':.45,'Home':.4},AOV={'Skincare':48,'Fragrance':92,'Apparel':64,'Accessories':38,'Home':71},
+SE=[.82,.78,.88,.9,.95,.92,.9,.93,.98,1.05,1.32,1.5],rows=[];
+for(let y=2025;y<=2026;y++)for(let m=0;m<12;m++)for(const r in REG)for(const c in CH)for(const k in CAT){
+ const t=(y-2025)*12+m;let s=SE[m];if(k==='Fragrance'&&m>=10)s*=1.35;
+ const rev=Math.round(20000*REG[r]*CH[c]*CAT[k]*Math.pow(CHG[c]*(RG[r]||1),t/12)*s*(.85+rnd()*.3));
+ const aov=AOV[k]*(.92+rnd()*.16)*(c==='Wholesale'?3.2:1);
+ rows.push({month:y+'-'+String(m+1).padStart(2,'0'),region:r,channel:c,category:k,revenue:rev,orders:Math.max(1,Math.round(rev/aov))})}
+return rows}
+
+let D=[],DIMS={},YEARS=[];
+const DK=['month','region','channel','category'],DN={month:'Month',region:'Region',channel:'Channel',category:'Category'};
+function setData(rows){D=rows;for(const k of DK){DIMS[k]=[...new Set(rows.map(r=>r[k]))];if(k==='month')DIMS[k].sort()}
+ YEARS=[...new Set(DIMS.month.map(m=>m.slice(0,4)))].sort();$('#nrows').textContent=D.length.toLocaleString('en-US')}
+
+/* ---------- question parser ---------- */
+const ALIAS={'North America':/\b(america|usa|united states|canada)\b/,'Middle East':/\b(gcc|uae|dubai|saudi)\b/,'Social shop':/\b(social|tiktok|instagram)\b/,'Online store':/\b(online|website|webshop|d2c|dtc)\b/,'UK':/\b(uk|britain|united kingdom)\b/};
+const rx=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+function parse(q0){
+ const q=' '+q0.toLowerCase().replace(/[?!,]/g,' ')+' ';
+ const P={metric:'revenue',dims:[],filters:{},years:null,monthSet:null,mode:'bars',top:0,sort:0,forecast:false,share:false,ok:false,notes:[]};
+ if(/average order|aov|basket|order value|spend per order/.test(q)){P.metric='aov';P.ok=true}
+ else if(/\b(orders?|transactions|purchases|units)\b/.test(q)){P.metric='orders';P.ok=true}
+ else if(/revenue|sales|income|turnover|earn|money|\$/.test(q))P.ok=true;
+ const drx={month:/\b(month|monthly|trend|over time|timeline|seasonal|season|forecast|predict|projection)/,region:/\b(region|market|countr|geograph|where)/,channel:/\bchannel/,category:/\b(categor|product)/};
+ const found=[];for(const k in drx){const m=q.match(drx[k]);if(m)found.push([m.index,k])}
+ found.sort((a,b)=>a[0]-b[0]);
+ const vals={};for(const k of ['region','channel','category']){for(const v of DIMS[k]||[]){const st=v.toLowerCase().replace(/(ies|es|s)$/,'');
+  if(new RegExp('\\b'+rx(st)).test(q)||(ALIAS[v]&&ALIAS[v].test(q)))(vals[k]=vals[k]||[]).push(v)}}
+ const yrs=(q.match(/\b20\d\d\b/g)||[]).filter(y=>YEARS.includes(y));
+ const L=YEARS.length;
+ P.compare=L>=2&&(yrs.length>=2||/\byoy\b|year over year|year on year|vs\.? last year|versus last year|grow|growth|change/.test(q)||(/compare/.test(q)&&/year/.test(q)));
+ if(P.compare)P.years=yrs.length>=2?[...new Set(yrs)].sort().slice(-2):YEARS.slice(-2);
+ else if(yrs.length)P.years=[...new Set(yrs)];
+ else if(/this year/.test(q))P.years=[YEARS[L-1]];else if(/last year/.test(q)&&L>1)P.years=[YEARS[L-2]];
+ const W={one:1,two:2,three:3,four:4,six:6,nine:9,twelve:12};
+ const lm=q.match(/last (\d+|one|two|three|four|six|nine|twelve) months/);
+ if(lm){const n=W[lm[1]]||+lm[1];P.monthSet=new Set(DIMS.month.slice(-n));P.lastN=n;P.ok=true}
+ const qm=q.match(/\bq([1-4])\b/);
+ if(qm&&!P.compare){const y=(P.years&&P.years[0])||YEARS[L-1],a=(+qm[1]-1)*3;P.monthSet=new Set([0,1,2].map(i=>y+'-'+String(a+i+1).padStart(2,'0')));P.quarter='Q'+qm[1]+' '+y;P.years=null}
+ P.share=/share|\bmix\b|split|breakdown|percent|proportion|%/.test(q);
+ const tn=q.match(/\b(top|bottom|best|worst) (\d+|three|five|two)\b/);
+ if(tn)P.top=W[tn[2]]||+tn[2];
+ if(/\b(worst|lowest|weakest|bottom|least|smallest)\b/.test(q))P.sort=1;else if(/\b(top|best|highest|biggest|leading|most|largest)\b/.test(q))P.sort=-1;
+ P.forecast=/forecast|predict|projection|next \d* ?months?/.test(q);
+ for(const [,k] of found)if(!P.dims.includes(k))P.dims.push(k);
+ if(!P.dims.length){const multi=Object.keys(vals).find(k=>vals[k].length>=2);
+  if(multi)P.dims=[multi];else if(P.compare||P.forecast)P.dims=['month'];else if(P.share||P.sort)P.dims=['category'];
+  else if(P.ok||Object.keys(vals).length)P.dims=P.monthSet&&P.monthSet.size<4?[]:['month']}
+ if(P.forecast&&P.dims[0]!=='month')P.dims.unshift('month');
+ P.dims=P.dims.slice(0,2);
+ for(const k in vals){P.filters[k]=vals[k];P.ok=true}
+ if(P.years)P.ok=true;
+ if(P.share&&P.metric==='aov'){P.metric='revenue';P.notes.push('Shares use revenue')}
+ P.mode=P.share&&P.dims.length?'donut':P.compare&&P.dims.length?'compare':P.dims.length===2?'matrix':P.dims[0]==='month'&&!P.sort?'trend':P.dims.length?'bars':'total';
+ if(P.mode!=='trend')P.forecast=false;
+ if(P.mode==='matrix'&&P.forecast)P.forecast=false;
+ return P}
+
+/* ---------- query engine ---------- */
+function run(P){
+ const t0=performance.now();const on=new Uint8Array(D.length);let match=[];
+ D.forEach((r,i)=>{if(P.years&&!P.years.includes(r.month.slice(0,4)))return;if(P.monthSet&&!P.monthSet.has(r.month))return;
+  for(const k in P.filters)if(!P.filters[k].includes(r[k]))return;on[i]=1;match.push(i)});
+ const V=idx=>{let rv=0,od=0;for(const i of idx){rv+=D[i].revenue;od+=D[i].orders}return P.metric==='revenue'?rv:P.metric==='orders'?od:(od?rv/od:0)};
+ const d=P.dims[0],d2=P.dims[1],R={P,groups:[],on};
+ const ord=k=>d==='month'?k:String(DIMS[d].indexOf(k)).padStart(5,'0');
+ if(P.mode==='total')R.groups=[{key:'Selection',idx:match}];
+ else if(P.mode==='matrix'){const A=[],B=[],C=new Map;
+  for(const i of match){const r=D[i],a=r[d],b=r[d2];if(!A.includes(a))A.push(a);if(!B.includes(b))B.push(b);const k=a+'\u0001'+b;if(!C.has(k))C.set(k,{a,b,idx:[]});C.get(k).idx.push(i)}
+  const so=(x,dd)=>x.sort((p,q)=>dd==='month'?p.localeCompare(q):DIMS[dd].indexOf(p)-DIMS[dd].indexOf(q));so(A,d);so(B,d2);
+  R.A=A;R.B=B;R.cells=[...C.values()];R.cells.forEach(c=>c.v=V(c.idx))}
+ else{const G=new Map;const yk=P.compare?P.years:null;
+  for(const i of match){const r=D[i];const k=d==='month'&&P.compare?r.month.slice(5):r[d];if(!G.has(k))G.set(k,{key:k,idx:[],s0:[],s1:[]});const g=G.get(k);g.idx.push(i);
+   if(yk)(r.month.startsWith(yk[0])?g.s0:g.s1).push(i)}
+  R.groups=[...G.values()].sort((a,b)=>(d==='month'?a.key:ord(a.key)).localeCompare(d==='month'?b.key:ord(b.key)))}
+ R.groups.forEach(g=>{g.v=V(g.idx);if(P.compare){g.v0=V(g.s0);g.v1=V(g.s1);g.v=g.v1;g.ch=g.v0?g.v1/g.v0-1:0}});
+ if(P.sort)R.groups.sort((a,b)=>P.sort*(a.v-b.v));
+ if(P.top&&R.groups.length>P.top){for(const g of R.groups.slice(P.top))for(const i of g.idx)on[i]=0;R.groups=R.groups.slice(0,P.top);match=R.groups.flatMap(g=>g.idx)}
+ R.match=match.length;R.total=V(match);
+ if(P.compare){R.t0=V(R.groups.flatMap(g=>g.s0));R.t1=V(R.groups.flatMap(g=>g.s1))}
+ if(P.forecast&&R.groups.length>=13){const g=R.groups,n=g.length,s12=g.slice(-12).reduce((a,x)=>a+x.v,0),p12=g.slice(-24,-12).reduce((a,x)=>a+x.v,0);
+  const gr=n>=24&&p12?s12/p12:1+((g[n-1].v-g[n-13].v)/g[n-13].v||0)*.5;const last=g[n-1].key;R.fc=[];
+  for(let h=1;h<=3;h++){const y=+last.slice(0,4),m=+last.slice(5,7)+h,yy=y+Math.floor((m-1)/12),mm=((m-1)%12)+1;R.fc.push({key:yy+'-'+String(mm).padStart(2,'0'),v:(g[n-13+h]||g[n-1]).v*gr})}}
+ R.ms=performance.now()-t0;return R}
+
+/* ---------- SQL text ---------- */
+function sql(P){const k=s=>`<span class="k">${s}</span>`,s=v=>`<span class="s">'${esc(String(v).replace(/'/g,"''"))}'</span>`;
+ const me=P.metric==='revenue'?`SUM(revenue) ${k('AS')} revenue`:P.metric==='orders'?`SUM(orders) ${k('AS')} orders`:`ROUND(SUM(revenue) / SUM(orders), 2) ${k('AS')} avg_order_value`;
+ const col=d=>d==='month'&&P.compare?`SUBSTR(month, 6, 2) ${k('AS')} month_of_year`:d;
+ const sel=[...P.dims.map(col)];if(P.compare)sel.push(`SUBSTR(month, 1, 4) ${k('AS')} year`);sel.push(me);
+ const w=[];if(P.years)w.push(`SUBSTR(month, 1, 4) ${k('IN')} (${P.years.map(s).join(', ')})`);
+ if(P.monthSet){const a=[...P.monthSet].sort();w.push(`month ${k('BETWEEN')} ${s(a[0])} ${k('AND')} ${s(a[a.length-1])}`)}
+ for(const f in P.filters)w.push(`${f} ${k('IN')} (${P.filters[f].map(s).join(', ')})`);
+ const gb=[...P.dims.map(d=>d==='month'&&P.compare?'month_of_year':d)];if(P.compare)gb.push('year');
+ let out=`${k('SELECT')} ${sel.join(',\n       ')}\n${k('FROM')} sales`;
+ if(w.length)out+=`\n${k('WHERE')} `+w.join(`\n  ${k('AND')} `);
+ if(gb.length)out+=`\n${k('GROUP BY')} ${gb.join(', ')}`;
+ const mname=P.metric==='aov'?'avg_order_value':P.metric;
+ if(P.sort)out+=`\n${k('ORDER BY')} ${mname} ${k(P.sort<0?'DESC':'ASC')}`;else if(gb.length)out+=`\n${k('ORDER BY')} ${gb.join(', ')}`;
+ if(P.top)out+=`\n${k('LIMIT')} ${P.top}`;return out+';'}
+
+/* ---------- three.js stage ---------- */
+const stage=$('#stage'),cv=$('#cv'),labelsEl=$('#labels');
+const R3=new THREE.WebGLRenderer({canvas:cv,antialias:true});R3.setPixelRatio(Math.min(2,devicePixelRatio));R3.setClearColor(0x070a14);
+const scene=new THREE.Scene();scene.fog=new THREE.FogExp2(0x070a14,.018);
+const cam=new THREE.PerspectiveCamera(42,1,.1,300);const piv=new THREE.Group();scene.add(piv);
+const grid=new THREE.GridHelper(40,40,0x1f2f78,0x131b40);grid.material.transparent=true;grid.material.opacity=.55;piv.add(grid);
+const mat=new THREE.ShaderMaterial({uniforms:{uPR:{value:R3.getPixelRatio()}},transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+ vertexShader:'attribute float aSize;attribute vec3 aCol;varying vec3 vC;uniform float uPR;void main(){vC=aCol;vec4 mv=modelViewMatrix*vec4(position,1.);gl_PointSize=aSize*uPR*(260./-mv.z);gl_Position=projectionMatrix*mv;}',
+ fragmentShader:'varying vec3 vC;void main(){float d=length(gl_PointCoord-.5);if(d>.5)discard;float a=smoothstep(.5,.04,d);gl_FragColor=vec4(vC*(.5+.9*a),a);}'});
+let N=0,pts,pos,col,siz,F,T,CF,CT,SF,ST,dl,lift,ex;const tc=new THREE.Color();
+function build(n){if(pts){piv.remove(pts);pts.geometry.dispose()}N=n;const g=new THREE.BufferGeometry();
+ pos=new Float32Array(n*3);col=new Float32Array(n*3);siz=new Float32Array(n);F=new Float32Array(n*3);T=new Float32Array(n*3);CF=new Float32Array(n*3);CT=new Float32Array(n*3);SF=new Float32Array(n);ST=new Float32Array(n);dl=new Float32Array(n);lift=new Float32Array(n);ex=new Float32Array(n*3);
+ for(let i=0;i<n;i++){const u=rnd()*2-1,a=rnd()*6.283,s=Math.sqrt(1-u*u);ex[i*3]=Math.cos(a)*s;ex[i*3+1]=u;ex[i*3+2]=Math.sin(a)*s;dl[i]=rnd()*.55;lift[i]=1+rnd()*3;
+  pos[i*3]=ex[i*3]*30;pos[i*3+1]=ex[i*3+1]*20;pos[i*3+2]=ex[i*3+2]*30}
+ g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('aCol',new THREE.BufferAttribute(col,3));g.setAttribute('aSize',new THREE.BufferAttribute(siz,1));
+ pts=new THREE.Points(g,mat);pts.frustumCulled=false;piv.add(pts)}
+const setT=(i,x,y,z,c,s)=>{T[i*3]=x;T[i*3+1]=y;T[i*3+2]=z;tc.set(c);CT[i*3]=tc.r;CT[i*3+1]=tc.g;CT[i*3+2]=tc.b;ST[i]=s};
+const outT=i=>setT(i,ex[i*3]*18,ex[i*3+1]*7+7,ex[i*3+2]*18-4,'#26346e',.24);
+const mix=(a,b,t)=>'#'+new THREE.Color(a).lerp(new THREE.Color(b),t).getHexString();
+let t0=-9,DUR=1.5;
+function go(){F.set(pos);CF.set(col);SF.set(siz);t0=performance.now()/1000}
+let L=[],lines=[],view={y:3,dist:24,pitch:.32};
+function lab(text,x,y,z,cls){const e=document.createElement('div');e.className='lb '+(cls||'');e.textContent=text;labelsEl.appendChild(e);L.push({e,p:new THREE.Vector3(x,y,z)})}
+function clearView(){labelsEl.textContent='';L=[];for(const l of lines){piv.remove(l);l.geometry.dispose()}lines=[]}
+function showLabels(){setTimeout(()=>L.forEach(l=>l.e.classList.add('on')),DUR*1000+350)}
+function column(idx,x,z,h,s,cf){const c=idx.length,rad=Math.min(s*.36,.16+Math.sqrt(c)*.04);
+ idx.forEach((i,k)=>{const t=(k+.5)/c,a=k*2.39996,rr=rad*Math.sqrt((k*.618034)%1);setT(i,x+Math.cos(a)*rr,h*t,z+Math.sin(a)*rr,cf(t),.5)})}
+function line(pts3,color,dash){const g=new THREE.BufferGeometry().setFromPoints(pts3);const m=dash?new THREE.LineDashedMaterial({color,dashSize:.3,gapSize:.25,transparent:true,opacity:.9}):new THREE.LineBasicMaterial({color,transparent:true,opacity:.95});
+ const l=new THREE.Line(g,m);if(dash)l.computeLineDistances();l.visible=false;piv.add(l);lines.push(l);setTimeout(()=>l.visible=true,DUR*1000+200)}
+
+function cube(){clearView();const s=Math.ceil(Math.cbrt(N)),sp=Math.min(.5,9/s);
+ const ri=D.map(r=>DIMS.region.indexOf(r.region));
+ for(let i=0;i<N;i++){const x=i%s,y=Math.floor(i/s)%s,z=Math.floor(i/(s*s));setT(i,(x-(s-1)/2)*sp,(y-(s-1)/2)*sp+4.2,(z-(s-1)/2)*sp,PAL[ri[i]%PAL.length],.42)}
+ view={y:4,dist:22,pitch:.3,spin:1};go();
+ $('#legend').innerHTML=DIMS.region.slice(0,8).map((r,j)=>`<span><i style="background:${PAL[j]}"></i>${esc(r)}</span>`).join('')}
+
+function draw(R){clearView();const P=R.P,M=v=>P.metric==='orders'?num(v):money(v);for(let i=0;i<N;i++)if(!R.on[i])outT(i);
+ const small=stage.clientWidth<560;let leg='';
+ if(!R.match){$('#legend').innerHTML='<span>No records match</span>';view={y:4,dist:26,pitch:.3};go();return}
+ if(P.mode==='matrix'){const A=R.A,B=R.B,s=Math.min(2.2,16/Math.max(A.length,B.length)),mx=Math.max(...R.cells.map(c=>c.v))||1;
+  const X=j=>(j-(A.length-1)/2)*s,Z=j=>(j-(B.length-1)/2)*s,step=A.length>12?3:1;
+  R.cells.forEach(c=>{const a=A.indexOf(c.a),b=B.indexOf(c.b),cl=PAL[b%PAL.length];column(c.idx,X(a),Z(b),Math.max(.12,6.5*c.v/mx),s,t=>mix('#1b2f8a',cl,.35+.65*t))});
+  A.forEach((a,j)=>{if(j%step===0)lab(P.dims[0]==='month'?ml(a):a,X(j),-.5,Z(B.length-1)+s*.9)});
+  const best=R.cells.reduce((p,c)=>c.v>p.v?c:p);lab(M(best.v),X(A.indexOf(best.a)),6.5*best.v/mx+.7,Z(B.indexOf(best.b)),'v');
+  leg=B.slice(0,8).map((b,j)=>`<span><i style="background:${PAL[j]}"></i>${esc(P.dims[1]==='month'?ml(b):b)}</span>`).join('');
+  view={y:2.6,dist:Math.max(24,s*Math.max(A.length,B.length)*1.25),pitch:.55}}
+ else if(P.mode==='donut'){const G=R.groups,tot=G.reduce((a,g)=>a+g.v,0)||1,Rr=5.2;let a0=0;
+  G.forEach((g,j)=>{const span=6.283*g.v/tot,cl=PAL[j%PAL.length],c=g.idx.length;
+   g.idx.forEach((i,k)=>{const a=a0+.03+(span-.06)*((k+.5)/c),r=Rr+(((k*.618034)%1)-.5)*2;setT(i,Math.cos(a)*r,((k*.381966)%1)*1.2+.15,Math.sin(a)*r,mix(cl,'#ffffff',((k*.27)%1)*.25),.48)});
+   const m=a0+span/2;lab((P.dims[0]==='month'?ml(g.key):g.key)+' · '+(g.v/tot*100).toFixed(0)+'%',Math.cos(m)*(Rr+2.6),1.2,Math.sin(m)*(Rr+2.6),span>.35?'v':'');a0+=span});
+  view={y:.6,dist:20,pitch:.85}}
+ else if(P.mode==='compare'){const G=R.groups,n=G.length,s=Math.min(2.6,19/n),mx=Math.max(...G.map(g=>Math.max(g.v0,g.v1)))||1,step=n>8&&small?2:1;
+  G.forEach((g,j)=>{const x=(j-(n-1)/2)*s,o=s*.21;column(g.s0,x-o,0,Math.max(.1,7*g.v0/mx),s*.5,t=>mix('#2a335c','#8a96c8',t));
+   column(g.s1,x+o,0,Math.max(.1,7*g.v1/mx),s*.5,t=>mix('#2342d8','#2ed3c6',t));
+   if(j%step===0){lab(P.dims[0]==='month'?MON[+g.key-1]:g.key,x,small&&j%2?-1.3:-.55,0);lab(pct(g.ch),x,7*Math.max(g.v0,g.v1)/mx+.7,0,'v')}});
+  leg=`<span><i style="background:#8a96c8"></i>${esc(P.years[0])}</span><span><i style="background:#2ed3c6"></i>${esc(P.years[1])}</span>`;
+  view={y:3.2,dist:Math.max(21,n*s*1.05),pitch:.28}}
+ else{const G=R.groups,fc=R.fc||[],n=G.length+fc.length,s=Math.min(2.4,19/n),mx=Math.max(...G.map(g=>g.v),...fc.map(f=>f.v))||1,trend=P.mode==='trend',H=v=>Math.max(.15,7*v/mx);
+  const X=j=>(j-(n-1)/2)*s,step=n>12?3:n>8&&small?2:1;const top=[];
+  G.forEach((g,j)=>{const cl=PAL[j%PAL.length];column(g.idx,X(j),0,H(g.v),s,trend?t=>mix('#1f3bcc','#2ed3c6',t):t=>mix('#16246a',cl,.3+.7*t));top.push(new THREE.Vector3(X(j),H(g.v)+.15,0));
+   const nm=P.dims[0]==='month'?(n>12?ml(g.key).replace(' 20',' ’'):ml(g.key)):g.key;if(j%step===0||j===G.length-1)lab(nm,X(j),small&&!trend&&j%2?-1.3:-.55,0);
+   if(!trend||j===G.length-1||g.v===mx)lab(M(g.v),X(j),H(g.v)+.75,0,'v')});
+  if(trend&&top.length>1)line(top,0x9fe9e2);
+  if(fc.length){const fp=[top[top.length-1]];fc.forEach((f,h)=>{const j=G.length+h,p=new THREE.Vector3(X(j),H(f.v)+.15,0);fp.push(p);lab(ml(f.key),X(j),-.55,0,'f');if(h===fc.length-1)lab(M(f.v)+' (forecast)',X(j),H(f.v)+.75,0,'f')});line(fp,0xffb199,1)}
+  if(trend)leg=`<span><i style="background:#2ed3c6"></i>Each dot = 1 record</span>`+(fc.length?`<span><i style="background:#ffb199"></i>Seasonal forecast</span>`:'');
+  view={y:3.2,dist:Math.max(21,n*s*1.08),pitch:.26}}
+ const out=N-R.match;$('#legend').innerHTML=leg+(out?`<span><i style="background:#3a4a90"></i>${out.toLocaleString('en-US')} filtered out</span>`:'');
+ go();showLabels()}
+
+/* camera + interaction */
+let yaw=-.35,pitch=.3,dist=24,cy=3,drag=null,idleT=0;
+stage.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,yaw,pitch,t:e.pointerType};stage.style.cursor='grabbing'});
+addEventListener('pointermove',e=>{if(!drag)return;yaw=drag.yaw-(e.clientX-drag.x)*.006;if(drag.t==='mouse')pitch=Math.max(.05,Math.min(1.25,drag.pitch+(e.clientY-drag.y)*.004));idleT=performance.now()});
+addEventListener('pointerup',()=>{drag=null;stage.style.cursor=''});addEventListener('pointercancel',()=>{drag=null});
+const ro=new ResizeObserver(()=>{const w=stage.clientWidth,h=stage.clientHeight;R3.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()});ro.observe(stage);
+const vv=new THREE.Vector3();const ease=k=>k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
+function frame(){requestAnimationFrame(frame);const now=performance.now()/1000;
+ const fit=cam.aspect<1?1.35:1;dist+=(view.dist*fit-dist)*.05;cy+=(view.y-cy)*.05;if(!drag)pitch+=(view.pitch-pitch)*.03;
+ if(!drag&&performance.now()-idleT>2500){if(view.spin)yaw+=.0025;else yaw=Math.atan2(Math.sin(yaw),Math.cos(yaw)),yaw+=(-.28+Math.sin(now*.22)*.32-yaw)*.012}
+ cam.position.set(Math.sin(yaw)*Math.cos(pitch)*dist,cy+Math.sin(pitch)*dist,Math.cos(yaw)*Math.cos(pitch)*dist);cam.lookAt(0,cy,0);
+ const el=now-t0;
+ for(let i=0;i<N;i++){const k=Math.min(1,Math.max(0,(el-dl[i])/DUR)),e=ease(k),j=i*3,w=Math.sin(now*1.4+i)*.025;
+  pos[j]=F[j]+(T[j]-F[j])*e;pos[j+1]=F[j+1]+(T[j+1]-F[j+1])*e+Math.sin(Math.PI*e)*lift[i]+w;pos[j+2]=F[j+2]+(T[j+2]-F[j+2])*e;
+  col[j]=CF[j]+(CT[j]-CF[j])*e;col[j+1]=CF[j+1]+(CT[j+1]-CF[j+1])*e;col[j+2]=CF[j+2]+(CT[j+2]-CF[j+2])*e;siz[i]=SF[i]+(ST[i]-SF[i])*e}
+ if(pts){pts.geometry.attributes.position.needsUpdate=true;pts.geometry.attributes.aCol.needsUpdate=true;pts.geometry.attributes.aSize.needsUpdate=true}
+ R3.render(scene,cam);piv.updateMatrixWorld();const W=stage.clientWidth,Hh=stage.clientHeight;
+ for(const l of L){vv.copy(l.p).applyMatrix4(piv.matrixWorld).project(cam);l.e.style.display=vv.z>1?'none':'';l.e.style.transform=`translate(${(vv.x*.5+.5)*W}px,${(-vv.y*.5+.5)*Hh}px) translate(-50%,-50%)`}}
+
+/* ---------- panel ---------- */
+const STEPS=['Understanding','Writing SQL','Scanning rows','Drawing'];
+const stat=(n)=>$('#status').innerHTML=STEPS.map((s,i)=>`<b class="${i<n?'ok':i===n?'now':''}">${i<n?'✓ ':''}${s}</b>`).join('');
+const wait=ms=>new Promise(r=>setTimeout(r,ms));let tok=0;
+async function ask(q){const my=++tok;const P=parse(q);stat(0);await wait(350);if(my!==tok)return;
+ if(!P.ok){$('#status').innerHTML='';$('#answer').textContent='I couldn’t match that to the sales table. Try revenue, orders or average order value by month, region, channel or category.';$('#intent').innerHTML='<span>No match</span>';$('#kpis').innerHTML='';$('#res').innerHTML='';$('#meta').textContent='';$('#sql').textContent='-- No query written';return}
+ const it=[['Measure',MN[P.metric]],['Group by',P.dims.map(d=>DN[d]).join(' × ')||'None'],['Chart',{bars:'3D columns',trend:'Trend columns',compare:'Year vs year',matrix:'3D grid',donut:'Share ring',total:'Single total'}[P.mode]]];
+ if(P.years)it.push(['Years',P.years.join(' vs ')]);if(P.quarter)it.push(['Period',P.quarter]);if(P.lastN)it.push(['Period','Last '+P.lastN+' months']);
+ for(const f in P.filters)it.push([DN[f],P.filters[f].join(', ')]);if(P.top)it.push(['Limit','Top '+P.top]);if(P.forecast)it.push(['Forecast','3 months']);
+ $('#intent').innerHTML=it.map(([a,b])=>`<span>${esc(a)}: <b>${esc(b)}</b></span>`).join('');
+ stat(1);const html=sql(P),plain=html.replace(/<[^>]+>/g,'').replace(/&#39;/g,"'").replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"');$('#sql').dataset.t=plain;
+ for(let c=0;c<=plain.length;c+=Math.max(3,plain.length/28|0)){if(my!==tok)return;$('#sql').textContent=plain.slice(0,c);await wait(16)}
+ $('#sql').innerHTML=html;stat(2);await wait(250);if(my!==tok)return;
+ const R=run(P);stat(3);draw(R);report(R);await wait(DUR*1000+500);if(my===tok)stat(4)}
+
+function report(R){const P=R.P,M=v=>P.metric==='orders'?num(v):money(v),G=R.groups,mn=MN[P.metric].toLowerCase(),nm=k=>P.dims[0]==='month'?(P.compare?MON[+k-1]:ml(k)):k;
+ let ans='',k3=[],rows='',head='';
+ if(!R.match){ans='No records match that question. Try a wider period or fewer filters.'}
+ else if(P.mode==='compare'){const ch=R.t0?R.t1/R.t0-1:0,s=[...G].sort((a,b)=>b.ch-a.ch);
+  ans=`${P.years[1]} ${mn} is ${ch>=0?'up':'down'} ${Math.abs(ch*100).toFixed(0)}% on ${P.years[0]}`+(G.length>1?`. ${nm(s[0].key)} grew fastest (${pct(s[0].ch)})${s[s.length-1].ch<0?`; ${nm(s[s.length-1].key)} fell ${Math.abs(s[s.length-1].ch*100).toFixed(0)}%`:''}.`:'.');
+  k3=[[P.years[0],M(R.t0)],[P.years[1],M(R.t1)],['Change',pct(ch)]];
+  head=`<tr><th>${DN[P.dims[0]]}</th><th class="n">${esc(P.years[0])}</th><th class="n">${esc(P.years[1])}</th><th class="n">Change</th></tr>`;
+  rows=G.map(g=>`<tr><td>${esc(nm(g.key))}</td><td class="n">${M(g.v0)}</td><td class="n">${M(g.v1)}</td><td class="n ${g.ch>=0?'up':'dn'}">${pct(g.ch)}</td></tr>`).join('')}
+ else if(P.mode==='matrix'){const c=[...R.cells].sort((a,b)=>b.v-a.v),f=x=>P.dims[0]==='month'?ml(x):x,f2=x=>P.dims[1]==='month'?ml(x):x;
+  ans=`The biggest combination is ${f(c[0].a)} × ${f2(c[0].b)} at ${M(c[0].v)}`+(P.metric!=='aov'?`, ${(c[0].v/R.total*100).toFixed(0)}% of the selection.`:'.');
+  k3=[['Total',M(R.total)],['Cells',R.cells.length],['Top cell',M(c[0].v)]];
+  head=`<tr><th>${DN[P.dims[0]]}</th><th>${DN[P.dims[1]]}</th><th class="n">${MN[P.metric]}</th></tr>`;
+  rows=c.slice(0,30).map(x=>`<tr><td>${esc(f(x.a))}</td><td>${esc(f2(x.b))}</td><td class="n">${M(x.v)}</td></tr>`).join('')}
+ else{const s=[...G].sort((a,b)=>b.v-a.v),tot=G.reduce((a,g)=>a+g.v,0);
+  if(P.mode==='trend'){const l=G[G.length-1],f=G.length>=13?G[G.length-13]:G[0],ch=f.v?l.v/f.v-1:0;ans=`${MN[P.metric]} peaked in ${ml(s[0].key)} at ${M(s[0].v)}. ${ml(l.key)} is ${pct(ch)} vs ${ml(f.key)}.`;
+   if(R.fc)ans+=` If the pattern holds, the next 3 months bring about ${M(R.fc.reduce((a,x)=>a+x.v,0)/(P.metric==='aov'?3:1))}${P.metric==='aov'?' on average':' in total'}.`}
+  else if(P.mode==='total')ans=`${MN[P.metric]} for this selection: ${M(R.total)} from ${R.match.toLocaleString('en-US')} records.`;
+  else{const lead=P.sort>0?[...G].sort((a,b)=>a.v-b.v)[0]:s[0];ans=`${nm(lead.key)} ${P.sort>0?'is lowest':'leads'} with ${M(lead.v)}`+(P.metric!=='aov'&&P.mode!=='donut'?`, ${(lead.v/R.total*100).toFixed(0)}% of the total.`:P.mode==='donut'?`, a ${(lead.v/tot*100).toFixed(0)}% share.`:'.')}
+  k3=[[P.metric==='aov'?'Overall AOV':'Total',M(R.total)],['Records',R.match.toLocaleString('en-US')],[P.mode==='trend'?'Peak':'Leader',M(s[0].v)]];
+  head=`<tr><th>${DN[P.dims[0]]||'Selection'}</th><th class="n">${MN[P.metric]}</th>${P.metric!=='aov'?'<th class="n">Share</th>':''}</tr>`;
+  rows=G.map(g=>`<tr><td>${esc(P.dims[0]?nm(g.key):g.key)}</td><td class="n">${M(g.v)}</td>${P.metric!=='aov'?`<td class="n">${(g.v/tot*100).toFixed(1)}%</td>`:''}</tr>`).join('')+(R.fc||[]).map(f=>`<tr><td><i>${esc(ml(f.key))} (forecast)</i></td><td class="n"><i>${M(f.v)}</i></td>${P.metric!=='aov'?'<td></td>':''}</tr>`).join('')}
+ if(P.notes.length)ans+=' ('+P.notes.join('; ')+'.)';
+ $('#answer').textContent=ans;$('#kpis').innerHTML=k3.map(([a,b])=>`<div><small>${esc(a)}</small><b>${esc(b)}</b></div>`).join('');
+ $('#res').innerHTML=R.match?`<table><thead>${head}</thead><tbody>${rows}</tbody></table>`:'';
+ $('#meta').textContent=`Scanned ${D.length.toLocaleString('en-US')} rows · matched ${R.match.toLocaleString('en-US')} · ${R.ms.toFixed(1)} ms in your browser`+(R.fc?' · Forecast = same month last year × 12-month growth rate':'')}
+
+const EX=['Revenue by region in 2026','Monthly revenue trend with forecast','Compare 2025 vs 2026 revenue by channel','Revenue by region and channel','Category share of orders this year','Top 3 categories by average order value','Skincare revenue in Europe by month','Worst channels by orders in Q4 2025'];
+$('#chips').innerHTML=EX.map(e=>`<button type="button">${esc(e)}</button>`).join('');
+$('#chips').addEventListener('click',e=>{const b=e.target.closest('button');if(b){$('#q').value=b.textContent;ask(b.textContent)}});
+$('#f').addEventListener('submit',e=>{e.preventDefault();const v=$('#q').value.trim();if(v)ask(v)});
+$('#reset').addEventListener('click',()=>{tok++;$('#status').innerHTML='';cube();$('#answer').textContent=`All ${D.length.toLocaleString('en-US')} records are on the stage. Ask anything.`});
+$('#cp').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('#sql').dataset.t||$('#sql').textContent);$('#cp').textContent='Copied'}catch(_){$('#cp').textContent='Select to copy'}setTimeout(()=>$('#cp').textContent='Copy',1500)});
+
+/* ---------- CSV ---------- */
+function loadCSV(txt){const lines=txt.trim().split(/\r?\n/).filter(Boolean);if(lines.length<2)return'Paste a header row and at least one data row.';
+ const sp=l=>l.split(',').map(x=>x.trim().replace(/^"|"$/g,''));const h=sp(lines[0]).map(x=>x.toLowerCase());
+ const need=['month','region','channel','category','revenue','orders'],miss=need.filter(c=>!h.includes(c));if(miss.length)return'Missing columns: '+miss.join(', ');
+ const ix=Object.fromEntries(need.map(c=>[c,h.indexOf(c)]));const rows=[];let bad=0;
+ for(const l of lines.slice(1,6001)){const c=sp(l),m=(c[ix.month]||'').slice(0,7),rv=parseFloat((c[ix.revenue]||'').replace(/[$,]/g,'')),od=parseFloat((c[ix.orders]||'').replace(/,/g,''));
+  if(!/^\d{4}-\d{2}$/.test(m)||!isFinite(rv)||!isFinite(od)){bad++;continue}rows.push({month:m,region:c[ix.region]||'Unknown',channel:c[ix.channel]||'Unknown',category:c[ix.category]||'Unknown',revenue:rv,orders:Math.max(0,od)})}
+ if(!rows.length)return'No valid rows found. Months must look like 2026-03.';
+ tok++;setData(rows);build(rows.length);cube();$('#answer').textContent=`Loaded ${rows.length.toLocaleString('en-US')} of your records. Ask anything.`;
+ return`Loaded ${rows.length.toLocaleString('en-US')} rows`+(bad?`, skipped ${bad} that didn’t parse`:'')+(lines.length>6001?'. Only the first 6,000 rows were used.':'.')}
+$('#load').addEventListener('click',()=>$('#csvMsg').textContent=loadCSV($('#paste').value));
+$('#file').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{$('#csvMsg').textContent=loadCSV(t)})});
+$('#restore').addEventListener('click',()=>{tok++;setData(sample());build(D.length);cube();$('#csvMsg').textContent='Sample data restored.';$('#answer').textContent='All 2,880 records are on the stage. Ask anything.'});
+
+/* ---------- start ---------- */
+setData(sample());build(D.length);cube();frame();
+const first=EX[0];setTimeout(async()=>{for(let i=1;i<=first.length;i++){if($('#q').value.length>i)return;$('#q').value=first.slice(0,i);await wait(28)}ask(first)},1300);
+}
+</script>
+<!-- datadive-back -->
+<a href="/dashboards" id="dd-back" style="position:fixed;left:14px;bottom:14px;z-index:2147483000;display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:999px;background:rgba(10,14,25,.82);color:#fff;font:600 13px/1 Inter,system-ui,-apple-system,Segoe UI,sans-serif;text-decoration:none;border:1px solid rgba(255,255,255,.18);box-shadow:0 8px 24px rgba(0,0,0,.35);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)">&larr; All dashboards <span style="opacity:.6;font-weight:500">· Datadive</span></a>
+<!-- /datadive-back -->
+</body>
+</html>

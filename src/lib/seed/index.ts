@@ -56,8 +56,8 @@ export const SEED_HERO: Hero = {
     "Power BI dashboards, data pipelines and predictive models for global organisations and growing businesses — built fast, explained clearly, and used every day.",
   primaryCtaLabel: "Book a free data audit",
   primaryCtaHref: "#contact",
-  secondaryCtaLabel: "See real dashboards",
-  secondaryCtaHref: "#work",
+  secondaryCtaLabel: "View live dashboards",
+  secondaryCtaHref: "/dashboards",
   image: null,
 };
 
@@ -87,7 +87,7 @@ export const SEED_CTA: Cta = {
   primaryCtaLabel: "Book my free audit",
   primaryCtaHref: "#contact",
   secondaryCtaLabel: "See case studies",
-  secondaryCtaHref: "#work",
+  secondaryCtaHref: "/dashboards",
 };
 
 export const SEED_NAV_LINKS: NavLink[] = [
@@ -95,10 +95,11 @@ export const SEED_NAV_LINKS: NavLink[] = [
   { id: "seed-nav-2", name: "About", href: "#about", order: 1, visible: true, openInNewTab: false },
   { id: "seed-nav-3", name: "Services", href: "#services", order: 2, visible: true, openInNewTab: false },
   { id: "seed-nav-4", name: "Work", href: "#work", order: 3, visible: true, openInNewTab: false },
-  { id: "seed-nav-5", name: "Clients", href: "#clients", order: 4, visible: true, openInNewTab: false },
-  { id: "seed-nav-6", name: "Team", href: "#team", order: 5, visible: true, openInNewTab: false },
-  { id: "seed-nav-7", name: "Blog", href: "/blog", order: 6, visible: true, openInNewTab: false },
-  { id: "seed-nav-8", name: "Contact", href: "#contact", order: 7, visible: true, openInNewTab: false },
+  { id: "seed-nav-9", name: "Dashboards", href: "/dashboards", order: 4, visible: true, openInNewTab: false },
+  { id: "seed-nav-5", name: "Clients", href: "#clients", order: 5, visible: true, openInNewTab: false },
+  { id: "seed-nav-6", name: "Team", href: "#team", order: 6, visible: true, openInNewTab: false },
+  { id: "seed-nav-7", name: "Blog", href: "/blog", order: 7, visible: true, openInNewTab: false },
+  { id: "seed-nav-8", name: "Contact", href: "#contact", order: 8, visible: true, openInNewTab: false },
 ];
 
 export const SEED_SERVICES: Service[] = [

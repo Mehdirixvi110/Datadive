@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aurum Labs · finance vault — Datadive</title>
+<meta name="claude:search" content="A finance and cash runway dashboard for a software company built as a photo-real 3D bank vault: every month's cash balance is a stack of gold bars, forecast months are glass bars, and scenario buttons rebuild the forecast. Includes revenue growth forecast, runway scenarios, profit and loss waterfall, burn multiple, budget versus actual, receivables ageing, cohort revenue retention and unit economics.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Inter+Tight:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm CFO walking the board through the numbers
+   IDEA: the company's cash is literally in a vault; each month a stack of gold
+   PICTURE: steel vault, open round door, arc of gold stacks, glass forecast bars, red LED runway sign
+   COLOUR+TYPE: warm black, gold accent, Instrument Serif headings, Inter Tight body
+   LAYOUT: bar, finding, vault + card, KPIs, analytics, method, CSV, pilot */
+:root{color-scheme:dark;--bg:#0c0b09;--card:#15130f;--soft:#1d1a14;--ink:#f4efe4;--mut:#aaa18e;--line:#2c271e;--acc:#e8b54a;--acc2:#7fb8ff;--acc3:#ff7a59;--pos:#5fd39a;--neg:#ff6b5e;--accink:#1a1306;
+ --fh:"Instrument Serif",Georgia,serif;--fb:"Inter Tight","Inter",system-ui,sans-serif;--stagebg:#0a0908;--glass:#16130ecc;--glassink:#f4efe4;--glassline:#ffffff1f;--ink2:#e8b54a;--bg2:#1a1306;--pilotbg:#1a160f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--fb),system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,h4{font-family:var(--fh);letter-spacing:-.02em;font-weight:600}
+.band{padding:clamp(22px,3vw,44px) max(3.5vw,14px)}.wrap{max-width:1360px;margin:0 auto}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.sbar{border-bottom:1px solid var(--line);padding:12px max(3.5vw,14px);position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(10px)}
+.sbar .wrap{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.logo{display:flex;align-items:center;gap:10px}.logo i{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-style:normal;font-weight:800}.logo b{font:600 19px var(--fh)}.logo small{display:block;font-size:12px;color:var(--mut)}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}.tags span{font-size:12px;font-weight:700;border:1px solid var(--line);border-radius:999px;padding:5px 10px}.dd{font-size:13px}.dd a{color:var(--acc);font-weight:700}@media(max-width:760px){.tags{display:none}.dd{margin-left:auto}}
+.head{padding-bottom:10px}.head h1{font-size:clamp(22px,2.8vw,38px);line-height:1.15;margin:0 0 6px;max-width:44ch;text-wrap:balance}.head p{margin:0;color:var(--mut)}
+.sh{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:12px}.sh h2{margin:0;font-size:clamp(22px,2.6vw,34px);line-height:1.15}.sh h2 em{font-style:normal;color:var(--acc)}.sh p{margin:6px 0 0;color:var(--mut);max-width:72ch}
+.stage3{padding-top:4px;padding-bottom:0}
+.st3{position:relative;height:clamp(600px,86vh,900px);border-radius:24px;overflow:hidden;background:var(--stagebg,#0b0b10)}@media(max-width:900px){.st3{height:580px}}
+.st3>canvas{position:absolute;inset:0;width:100%;height:100%;display:block;outline:none}
+.ov{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.lbl{position:absolute;left:0;top:0;font-size:12px;font-weight:700;white-space:nowrap;padding:4px 9px;border-radius:999px;transition:opacity .35s}
+.gl{background:var(--glass,#ffffffd9);color:var(--glassink,#16161d);backdrop-filter:blur(14px);border:1px solid var(--glassline,#ffffffaa);box-shadow:0 10px 30px #0003}
+.utop{position:absolute;left:16px;top:16px;display:flex;gap:8px;flex-wrap:wrap;right:400px;align-items:center;z-index:2}@media(max-width:900px){.utop{right:16px}}
+.seg2{display:flex;border-radius:999px;padding:4px;gap:2px;flex-wrap:wrap}.seg2 button{border:0;background:none;border-radius:999px;padding:0 13px;min-height:36px;font-weight:700;font-size:13px;color:inherit}.seg2 button[aria-pressed=true]{background:var(--acc);color:var(--accink,#fff)}.seg2 small{align-self:center;opacity:.7;font-size:12px;padding:0 6px 0 10px}
+.pillb{border-radius:999px;padding:0 16px;min-height:44px;font-weight:800;font-size:13px}.pillb[aria-pressed=true]{background:var(--acc);color:var(--accink,#fff)}
+.hud{position:absolute;left:calc(50% - 190px);top:78px;transform:translateX(-50%);text-align:center;pointer-events:none;opacity:0;transition:opacity .4s;z-index:2}.hud.on{opacity:1}.hud b{display:block;font:600 clamp(24px,3.2vw,42px)/1.05 var(--fh);color:#fff;text-shadow:0 2px 20px #0009}.hud span{font-size:14px;color:#fff;text-shadow:0 1px 8px #000a}@media(max-width:900px){.hud{left:50%}}
+.shots{position:absolute;left:16px;bottom:16px;display:flex;gap:6px;flex-wrap:wrap;right:400px;z-index:2}@media(max-width:900px){.shots{right:16px}}
+.shots button{border-radius:999px;padding:0 14px;min-height:40px;font-weight:800;font-size:13px}.shots button[aria-pressed=true]{background:var(--ink2,#16161d);color:var(--bg2,#fff)}
+.ttip{position:absolute;pointer-events:none;border-radius:12px;padding:8px 12px;font-size:13px;opacity:0;transition:opacity .15s;white-space:nowrap;z-index:4;background:#0d0d14f0;color:#fff;border:1px solid #ffffff22}.ttip small{opacity:.75}
+.opening{position:absolute;inset:0;display:grid;place-items:center;background:var(--stagebg,#0b0b10);color:#cfcfe0;font-weight:700;transition:opacity 1.2s;z-index:6;text-align:center}.opening.out{opacity:0;pointer-events:none}.opening b{display:block;font:600 40px var(--fh);color:#fff}
+.hcard{position:absolute;right:16px;top:16px;bottom:16px;width:370px;overflow:auto;border-radius:22px;padding:18px;z-index:3;scrollbar-width:thin}
+@media(max-width:900px){.stage3 .hcard{position:static;width:auto;margin-top:12px;background:var(--card);color:var(--ink);border:1px solid var(--line);box-shadow:none}}
+.hcard h3{margin:0;font-size:22px;line-height:1.2}.hcard .sub{opacity:.75;font-size:14px;margin:6px 0 12px}
+.lab{font-size:12px;font-weight:800;letter-spacing:.05em;margin:14px 0 6px;color:var(--acc)}
+.hk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0}.hk.two{grid-template-columns:repeat(2,minmax(0,1fr))}.hk div{background:#80808018;border-radius:10px;padding:7px 9px}.hk small{display:block;font-size:11px;opacity:.75}.hk b{font-size:16px;font-weight:800;font-variant-numeric:tabular-nums}
+.ins{background:color-mix(in srgb,var(--acc) 14%,transparent);border:1px solid color-mix(in srgb,var(--acc) 40%,transparent);border-radius:12px;padding:10px 12px;font-size:14px;margin-top:10px}.ins b{display:block}
+.dl{display:grid;gap:6px}.dl button{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;border:1px solid #80808030;background:#80808010;border-radius:12px;padding:8px 10px;min-height:44px}.dl button:hover{background:#80808026}.dl i{width:12px;height:12px;border-radius:3px}.dl b{font-size:14px}.dl span{display:block;font-size:12px;opacity:.75}.dl em{font-style:normal;font-weight:800;font-variant-numeric:tabular-nums;font-size:13px}
+.lg2{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px}.lg2 i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.x{float:right;border:0;background:#80808026;border-radius:50%;width:36px;height:36px;font-size:18px}
+.explore{position:absolute;top:72px;right:16px;border-radius:999px;padding:0 16px;min-height:44px;font-weight:800;display:none;z-index:3}@media (pointer:coarse){.explore{display:block}}
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}@media(max-width:1000px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:560px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpis div{border:1px solid var(--line);border-radius:16px;padding:12px 14px;background:var(--card)}.kpis small{display:block;color:var(--mut);font-size:13px}.kpis b{display:block;font-size:clamp(20px,2.2vw,27px);font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}.kpis em{font-style:normal;font-size:12px;font-weight:700}
+.up{color:var(--pos)}.dn{color:var(--neg)}
+.fig svg .ln{stroke-dasharray:var(--len,2000);stroke-dashoffset:var(--len,2000)}.fig.go svg .ln{animation:draw 1.8s cubic-bezier(.3,.7,.2,1) forwards}@keyframes draw{to{stroke-dashoffset:0}}
+.fig svg .gy{transform-box:fill-box;transform-origin:50% 100%;transform:scaleY(0)}.fig svg .gx{transform-box:fill-box;transform-origin:0 50%;transform:scaleX(0)}.fig svg .gs{transform-box:fill-box;transform-origin:50% 50%;transform:scale(0)}
+.fig.go svg .gy,.fig.go svg .gx,.fig.go svg .gs{animation:grow .9s cubic-bezier(.2,.8,.2,1) forwards;animation-delay:calc(var(--i,0)*35ms)}@keyframes grow{to{transform:none}}
+.fig svg .fd{opacity:0}.fig.go svg .fd{animation:fdin .7s ease forwards;animation-delay:calc(.25s + var(--i,0)*10ms)}@keyframes fdin{to{opacity:var(--o,1)}}
+@media (prefers-reduced-motion:reduce){.fig svg .ln{stroke-dasharray:none}.fig svg .gx,.fig svg .gy,.fig svg .gs{transform:none}.fig svg .fd{opacity:1}}
+.ana .wrap{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}@media(max-width:900px){.ana .wrap{grid-template-columns:minmax(0,1fr)}}
+.ana .wide{grid-column:1/-1}.ana h2{grid-column:1/-1;margin:6px 0 0;font-size:clamp(22px,2.5vw,32px)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px}.card .tag{font-size:12px;font-weight:800;color:var(--acc);margin:0 0 4px;letter-spacing:.02em}
+.card h4{font:700 18px/1.35 var(--fb);margin:0 0 8px;text-wrap:balance;letter-spacing:-.01em}
+.fig{position:relative;height:260px}.fig.tall{height:320px}.fig svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.fig svg text:not([fill]){fill:currentColor;font-family:var(--fb)}
+.lg{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin-top:6px}.lg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.rows{display:grid;gap:8px}.rw{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px;border-top:1px solid var(--line);padding-top:8px}.rw span{display:block;color:var(--mut);font-size:12px}
+.bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;width:0;transition:width 1.1s cubic-bezier(.2,.8,.2,1)}
+.ctl{display:grid;gap:14px}.ctl label{display:grid;gap:6px;font-size:14px;font-weight:700}.ctl label span{font-weight:500;color:var(--mut)}input[type=range]{width:100%;accent-color:var(--acc);height:28px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}.seg button{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:0 13px;min-height:40px;font-size:14px;font-weight:700}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.method .wrap{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,3vw,30px)}@media(max-width:820px){.method .wrap{grid-template-columns:minmax(0,1fr)}}
+.method .wrap>div{border-top:3px solid var(--acc);padding-top:12px}.method h3{margin:0 0 6px;font-size:18px}.method p{margin:0;color:var(--mut)}
+details.csv{max-width:1360px;margin:0 auto;border:1px solid var(--line);border-radius:14px;padding:14px 18px;background:var(--card)}details.csv summary{cursor:pointer;font-weight:800;min-height:28px}
+details.csv textarea{width:100%;min-height:110px;margin-top:10px;border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--bg);font:13px ui-monospace,monospace}
+.btn{background:var(--acc);color:var(--accink,#fff);border:0;border-radius:10px;padding:10px 16px;font-weight:800;min-height:44px}
+.pilot{background:var(--pilotbg,#16161d);color:#f3f2f6}.pilot .wrap{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px;align-items:center}@media(max-width:760px){.pilot .wrap{grid-template-columns:minmax(0,1fr)}}
+.pilot h2{font-size:clamp(26px,3.2vw,40px);line-height:1.1;margin:0 0 10px}.pilot p{margin:0;opacity:.85;max-width:56ch}.pilot ul{margin:0;padding:0;list-style:none;display:grid;gap:8px}.pilot li{background:#ffffff12;border-radius:12px;padding:12px 14px}.pilot a{color:var(--pilota,#ffd18a);font-weight:700}
+footer{padding:20px max(3.5vw,14px);font-size:13px;color:var(--mut)}
+
+h1,h2,h3{font-weight:400!important;letter-spacing:-.01em}.head h1{font-size:clamp(28px,3.4vw,46px)}
+body{background:radial-gradient(1000px 500px at 85% -10%,#e8b54a1c,transparent 60%),#0c0b09}
+.logo i{background:linear-gradient(135deg,#ffd77a,#b8862b);color:#1a1306;font-family:var(--fh);font-size:22px;font-weight:400}
+.wf .lbl2{font-size:11px}
+.heat td{width:auto;height:26px;text-align:center;font-size:11px;font-weight:700;border-radius:4px}
+</style>
+</head>
+<body>
+<header class="sbar"><div class="wrap"><div class="logo"><i>A</i><div><b>Aurum Labs</b><small>Finance vault · fictional company</small></div></div>
+ <div class="tags"><span>Cash & runway</span><span>Forecast</span><span>P&L</span><span>Receivables</span></div><span class="dd">by <a href="#pilot">Datadive</a></span></div></header>
+<section class="band head"><div class="wrap"><h1 id="finding">Counting the vault…</h1><p>Aurum Labs is a fictional software company. All figures are synthetic and modelled on a typical venture-backed SaaS business.</p></div></section>
+<section class="band stage3"><div class="wrap">
+ <div class="sh"><div><h2>The vault: <em>every month of cash, in gold</em></h2><p>Each stack is the cash in the bank at the end of a month; one bar is $250K. Gold is real, glass is forecast. Switch the plan and watch the runway change. Click any stack.</p></div></div>
+ <div class="st3" id="stage" aria-label="3D vault of monthly cash balances as gold bars. Drag to orbit, click a stack.">
+  <canvas tabindex="0"></canvas><div class="ov"></div><div class="ttip" id="ttip"></div>
+  <div class="utop"><div class="seg2 gl" id="scen" role="group" aria-label="Forecast plan"><small>Plan</small><button type="button" data-s="base" aria-pressed="true">Base</button><button type="button" data-s="hire" aria-pressed="false">Hiring plan</button><button type="button" data-s="down" aria-pressed="false">Downturn</button></div><button class="pillb gl" id="rain" type="button">Recount the vault</button></div>
+  <div class="hud" id="hud"></div>
+  <div class="shots" id="shots" role="group" aria-label="Camera views"></div>
+  <button class="explore gl" type="button" aria-pressed="false">Explore in 3D</button>
+  <aside class="hcard gl" id="hcard" aria-live="polite"></aside>
+  <div class="opening"><div><b>Aurum vault</b>Opening the door…</div></div>
+ </div></div></section>
+<section class="band" style="padding-bottom:0"><div class="wrap kpis" id="kpis"></div></section>
+<section class="band ana"><div class="wrap">
+ <h2>Finance analytics</h2>
+ <div class="card wide"><p class="tag">MONTHLY RECURRING REVENUE · 18 MONTHS + 12-MONTH FORECAST</p><h4 id="i-mrr"></h4><div class="fig"><svg id="f-mrr" role="img" aria-label="Monthly recurring revenue with forecast"></svg></div><div class="lg"><span><i style="background:var(--acc)"></i>Actual</span><span><i style="background:var(--acc);opacity:.4"></i>Forecast, 80% range</span></div></div>
+ <div class="card"><p class="tag">RUNWAY · THREE PLANS</p><h4 id="i-run"></h4><div class="fig"><svg id="f-run" role="img" aria-label="Cash balance under three plans"></svg></div><div class="lg"><span><i style="background:var(--acc)"></i>Base</span><span><i style="background:var(--acc2)"></i>Hiring plan</span><span><i style="background:var(--neg)"></i>Downturn</span></div></div>
+ <div class="card"><p class="tag">PROFIT AND LOSS · LAST MONTH</p><h4 id="i-pl"></h4><div class="fig"><svg id="f-pl" role="img" aria-label="Profit and loss waterfall"></svg></div></div>
+ <div class="card"><p class="tag">BURN MULTIPLE · BY QUARTER</p><h4 id="i-bm"></h4><div class="fig"><svg id="f-bm" role="img" aria-label="Burn multiple by quarter"></svg></div></div>
+ <div class="card"><p class="tag">SPEND VS BUDGET · THIS QUARTER</p><h4 id="i-bud"></h4><div class="fig"><svg id="f-bud" role="img" aria-label="Spend by department against budget"></svg></div><div class="lg"><span><i style="background:var(--ink)"></i>Budget</span></div></div>
+ <div class="card"><p class="tag">RECEIVABLES · WHO OWES US</p><h4 id="i-ar"></h4><div class="fig" style="height:70px"><svg id="f-ar" role="img" aria-label="Receivables by age"></svg></div><div class="rows" id="r-ar"></div></div>
+ <div class="card"><p class="tag">REVENUE RETENTION BY SIGN-UP COHORT</p><h4 id="i-coh"></h4><div id="f-coh" class="anim" style="overflow:auto"></div></div>
+ <div class="card wide"><p class="tag">UNIT ECONOMICS</p><h4 id="i-ue"></h4><div class="rows" id="r-ue" style="grid-template-columns:repeat(2,minmax(0,1fr));display:grid;column-gap:28px"></div></div>
+</div></section>
+<section class="band method" style="padding-top:0"><div class="wrap">
+ <div><h3>Runway</h3><p>Cash in the bank divided by monthly net burn, projected month by month under each plan until the balance reaches zero.</p></div>
+ <div><h3>Forecast</h3><p>Revenue grows at the plan's rate on top of the last six months' trend; costs follow the hiring plan. The 80% range widens with time.</p></div>
+ <div><h3>Burn multiple</h3><p>Net burn divided by net new annual recurring revenue. Under 1.5× is efficient for a company at this stage.</p></div>
+</div></section>
+<section class="band" style="padding-top:0"><details class="csv"><summary>Check your own runway</summary>
+<p style="color:var(--mut);margin:8px 0 0">Paste months as month,cash,burn (newest last). Example: 2026-11,8400000,430000</p>
+<textarea id="paste" aria-label="Paste monthly cash and burn" placeholder="month,cash,burn&#10;2026-10,8900000,450000&#10;2026-11,8400000,430000"></textarea>
+<div style="margin-top:10px"><button class="btn" id="load" type="button">Work out my runway</button></div><p id="csvMsg" style="color:var(--mut);font-size:14px"></p></details></section>
+<section class="band pilot" id="pilot"><div class="wrap">
+ <div><h2>Want a vault for your own numbers?</h2><p>Datadive connects your accounting and bank data into one live finance dashboard: runway, forecast and the questions your board will ask.</p></div>
+ <ul><li><b>$149 pilot:</b> one dashboard page on one data source, delivered in 5 days. Pay only if you're happy.</li><li>Email: <a href="mailto:datadive010@gmail.com">datadive010@gmail.com</a></li></ul>
+</div></section>
+<footer>Datadive analytics showcase · Aurum Labs is fictional and every figure is synthetic · Built with Three.js</footer>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
+import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+if(document.fonts)await Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,2500))]);
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches,SMALL=innerWidth<760,COARSE=matchMedia('(pointer:coarse)').matches;
+let sd=17;const rnd=()=>{sd=sd+0x6D2B79F5|0;let t=Math.imul(sd^sd>>>15,1|sd);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const gauss=()=>{let u=0,v=0;while(!u)u=rnd();while(!v)v=rnd();return Math.sqrt(-2*Math.log(u))*Math.cos(6.2832*v)};const pick=a=>a[Math.floor(rnd()*a.length)];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t;
+const K=v=>{const a=Math.abs(v),s=v<0?'−':'';return s+(a>=1e9?(a/1e9).toFixed(2)+'B':a>=1e6?(a/1e6).toFixed(a>=1e7?1:2)+'M':a>=1e4?(a/1e3).toFixed(a>=1e5?0:1)+'K':Math.round(a).toLocaleString('en-US'))};
+const usd=v=>(v<0?'−':'')+'$'+K(Math.abs(v));const pct=(v,d=0)=>(v*100).toFixed(d)+'%';
+const cssv=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],DAYM=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const TODAY=new Date();TODAY.setHours(0,0,0,0);const dAt=k=>new Date(TODAY.getTime()+k*864e5);const fd=d=>d.getDate()+' '+MON[d.getMonth()];
+const mAt=k=>{const d=new Date(TODAY.getFullYear(),TODAY.getMonth()+k,1);return d};const fm=d=>MON[d.getMonth()]+(d.getMonth()===0?' '+String(d.getFullYear()).slice(2):'');
+const sum=a=>a.reduce((x,y)=>x+y,0),mean=a=>sum(a)/a.length;
+/* charts */
+function animPrep(s){s.querySelectorAll('path').forEach(p=>{if(p.getAttribute('fill')==='none'&&!p.classList.length){p.classList.add('ln');try{p.style.setProperty('--len',Math.ceil(p.getTotalLength()))}catch(_){}}else if(!p.classList.length)p.classList.add('fd')});
+ s.querySelectorAll('polygon,circle,text,line').forEach(e=>{if(!e.classList.length)e.classList.add('fd')});s.querySelectorAll('rect').forEach((r,i)=>{if(!r.classList.length)r.classList.add('fd');r.style.setProperty('--i',i%40)});s.querySelectorAll('.fd').forEach(e=>e.style.setProperty('--o',e.getAttribute('opacity')||1))}
+const figs=[];const fig=(id,fn)=>{const s=$('#'+id);const d=()=>{if(s.clientWidth){fn(s,s.clientWidth,s.clientHeight);animPrep(s)}};figs.push(d);new ResizeObserver(d).observe(s)};
+const C=()=>({acc:cssv('--acc'),a2:cssv('--acc2'),a3:cssv('--acc3'),acc2:cssv('--acc2'),acc3:cssv('--acc3'),pos:cssv('--pos'),neg:cssv('--neg'),line:cssv('--line'),ink:cssv('--ink'),mut:cssv('--mut'),bg:cssv('--card')});
+const figIO=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('go');e.target.querySelectorAll('.bar i[data-w]').forEach(i=>i.style.width=i.dataset.w+'%');figIO.unobserve(e.target)}}),{threshold:.2});
+function watchFigs(){$$('.fig,.rows,.anim').forEach(f=>figIO.observe(f))}
+/* line chart: o={n,series:[{v,c,w,dash,area,lab}],band:{lo,hi,c,from},xl:i=>label|null,fmt,ymin,ymax,marks:[{i,t}],L,zero} */
+function lineChart(s,W,H,o){const c=C(),L=o.L||52,B=24,T=12,Rr=o.R||10,n=o.n,x=i=>L+i/(n-1)*(W-L-Rr);const all=[...o.series.flatMap(q=>q.v.filter(v=>v!=null)),...(o.band?[...o.band.lo,...o.band.hi]:[])];
+ let mn=o.ymin??Math.min(0,...all),mx=o.ymax??Math.max(...all)*1.06;const y=v=>T+(1-(v-mn)/(mx-mn))*(H-T-B);let g='';const fmt=o.fmt||K;
+ for(let k=0;k<=3;k++){const v=mn+(mx-mn)*k/3;g+=`<line x1="${L}" x2="${W-Rr}" y1="${y(v)}" y2="${y(v)}" stroke="${c.line}"/><text x="${L-6}" y="${y(v)+4}" font-size="11" text-anchor="end" opacity=".6">${fmt(v)}</text>`}
+ if(o.zero&&mn<0)g+=`<line x1="${L}" x2="${W-Rr}" y1="${y(0)}" y2="${y(0)}" stroke="${c.ink}" opacity=".5"/>`;
+ if(o.band){const f=o.band.from;g+=`<polygon points="${o.band.hi.map((v,i)=>x(f+i)+','+y(v)).join(' ')} ${o.band.lo.map((v,i)=>x(f+i)+','+y(v)).reverse().join(' ')}" fill="${o.band.c||c.acc}" opacity=".16"/>`}
+ o.series.forEach(q=>{const pts=q.v.map((v,i)=>v==null?null:[x(i+(q.from||0)),y(v)]).filter(Boolean);if(q.area)g+=`<path d="M${pts[0][0]},${y(Math.max(mn,0))}L${pts.map(p=>p.join(',')).join('L')}L${pts[pts.length-1][0]},${y(Math.max(mn,0))}Z" fill="${q.c}" opacity="${q.area}"/>`;
+  g+=`<path d="M${pts.map(p=>p.join(',')).join('L')}" fill="none" stroke="${q.c}" stroke-width="${q.w||2.4}" ${q.dash?`stroke-dasharray="${q.dash}"`:''} stroke-linejoin="round"/>`;if(q.lab){const p=pts[pts.length-1];g+=`<text x="${p[0]-4}" y="${p[1]-8}" font-size="12" font-weight="700" text-anchor="end" fill="${q.c}">${q.lab}</text>`}});
+ (o.marks||[]).forEach(m=>{g+=`<line x1="${x(m.i)}" x2="${x(m.i)}" y1="${T}" y2="${H-B}" stroke="${c.ink}" stroke-dasharray="3 3" opacity=".5"/><text x="${x(m.i)+4}" y="${T+10}" font-size="11" font-weight="700">${m.t}</text>`});
+ const xl=o.xl||(()=>null);let lastX=-99;for(let i=0;i<n;i++){const t=xl(i);if(t!=null&&x(i)-lastX>46){g+=`<text x="${x(i)}" y="${H-6}" font-size="11" text-anchor="middle" opacity=".6">${t}</text>`;lastX=x(i)}}
+ s.innerHTML=g;s._x=x;s._y=y;s._n=n;s._L=L}
+function hoverRead(id,fn){const s=$('#'+id);s.style.cursor='crosshair';s.addEventListener('pointermove',e=>{if(!s._x)return;const r=s.getBoundingClientRect(),W=s.clientWidth,H=s.clientHeight,n=s._n;let i=0,best=1e9;for(let k=0;k<n;k++){const d=Math.abs(s._x(k)-(e.clientX-r.left));if(d<best){best=d;i=k}}
+ const lab=fn(i);if(!lab)return;let g=s.querySelector('#hv'+id);if(!g){g=document.createElementNS('http://www.w3.org/2000/svg','g');g.id='hv'+id;s.appendChild(g)}const xx=s._x(i),tw=lab.length*6.6+16,tx=Math.min(Math.max(xx-tw/2,s._L),W-tw);
+ g.innerHTML=`<line x1="${xx}" x2="${xx}" y1="10" y2="${H-24}" stroke="currentColor" opacity=".4"/><rect x="${tx}" y="0" width="${tw}" height="24" rx="6" fill="${cssv('--ink')}"/><text x="${tx+8}" y="16" font-size="12" font-weight="700" fill="${cssv('--card')}">${esc(lab)}</text>`});s.addEventListener('pointerleave',()=>{const g=s.querySelector('#hv'+id);if(g)g.innerHTML=''})}
+/* horizontal bars: rows=[{l,v,c,t,sub}] */
+function hbars(s,W,H,rows,o={}){const c=C(),L=o.L||(W<480?96:124),rh=(H-6)/rows.length,mx=o.max||Math.max(...rows.map(r=>Math.abs(r.v)))*1.05,x=v=>v/mx*(W-L-64);let g='';
+ rows.forEach((r,i)=>{const yy=3+i*rh;g+=`<text x="${L-10}" y="${yy+rh/2+4}" font-size="12.5" text-anchor="end">${esc(r.l)}</text><rect class="gx" style="--i:${i*2}" x="${L}" y="${yy+rh*.18}" width="${Math.max(1,x(Math.abs(r.v)))}" height="${rh*.64}" rx="5" fill="${r.c||c.acc}"/><text x="${L+x(Math.abs(r.v))+7}" y="${yy+rh/2+4}" font-size="12.5" font-weight="800">${r.t??K(r.v)}</text>`;
+  if(r.m!=null)g+=`<line x1="${L+x(r.m)}" x2="${L+x(r.m)}" y1="${yy+rh*.08}" y2="${yy+rh*.92}" stroke="${c.ink}" stroke-width="3"/>`});s.innerHTML=g}
+/* vertical bars with labels: cols=[{l,v,c,t}] */
+function vbars(s,W,H,cols,o={}){const c=C(),L=o.L||44,B=24,T=16,mx=o.max||Math.max(...cols.map(q=>q.v))*1.12,bw=(W-L)/cols.length,y=v=>T+(1-v/mx)*(H-T-B);let g='';
+ for(let k=0;k<=2;k++){const v=mx*k/2;g+=`<line x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="${c.line}"/><text x="${L-6}" y="${y(v)+4}" font-size="11" text-anchor="end" opacity=".6">${(o.fmt||K)(v)}</text>`}
+ cols.forEach((q,i)=>{const xx=L+i*bw+bw*.16;g+=`<rect class="gy" style="--i:${i}" x="${xx}" y="${y(q.v)}" width="${bw*.68}" height="${y(0)-y(q.v)}" rx="4" fill="${q.c||c.acc}" opacity="${q.o||1}"/>`;if(q.t)g+=`<text x="${xx+bw*.34}" y="${y(q.v)-5}" font-size="11" text-anchor="middle" font-weight="700">${q.t}</text>`;if(q.l&&(i%(o.every||1)===0))g+=`<text x="${xx+bw*.34}" y="${H-6}" font-size="11" text-anchor="middle" opacity=".65">${q.l}</text>`});
+ if(o.line)g+=`<line x1="${L}" x2="${W}" y1="${y(o.line.v)}" y2="${y(o.line.v)}" stroke="${o.line.c||c.ink}" stroke-dasharray="5 4" stroke-width="2"/><text x="${W-4}" y="${y(o.line.v)-6}" font-size="11" text-anchor="end" font-weight="700">${o.line.t}</text>`;s.innerHTML=g}
+function countUp(el,to,fmt,dur=1400){const t0=performance.now();const f=n=>{const k=Math.min(1,(n-t0)/dur),e=1-Math.pow(1-k,3);el.textContent=fmt(to*e);if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
+function kpis(el,list){el.innerHTML=list.map(k=>`<div><small>${k[0]}</small><b class="num" data-v="${k[1]}" data-f="${k[2]}">0</b><em class="${k[4]?'up':'dn'}">${k[3]}</em></div>`).join('');
+ const io=new IntersectionObserver(es=>{if(es[0].isIntersecting){io.disconnect();el.querySelectorAll('b').forEach((b,i)=>{const f=list[i][2];countUp(b,list[i][1],typeof f==='function'?f:v=>v)})}});io.observe(el)}
+/* 3D stage */
+function makeStage(o){const host=$(o.host||'#stage'),cv=host.querySelector('canvas');const R=new THREE.WebGLRenderer({canvas:cv,antialias:false,powerPreference:'high-performance'});
+ R.setPixelRatio(Math.min(SMALL?1.5:2,devicePixelRatio));R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=o.exposure||1;if(o.shadows){R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap}
+ const scene=new THREE.Scene();if(o.bg!=null)scene.background=new THREE.Color(o.bg);const pm=new THREE.PMREMGenerator(R);scene.environment=pm.fromScene(new RoomEnvironment(),.04).texture;
+ const cam=new THREE.PerspectiveCamera(o.fov||42,1,o.near||.05,o.far||400);cam.position.set(...(o.cam||[0,10,20]));
+ const ctl=new OrbitControls(cam,cv);ctl.enableDamping=true;ctl.dampingFactor=.07;ctl.enableZoom=false;ctl.enablePan=false;ctl.minDistance=o.minD||2;ctl.maxDistance=o.maxD||80;ctl.maxPolarAngle=o.maxPolar||1.5;ctl.target.set(...(o.target||[0,0,0]));if(COARSE){ctl.enabled=false;cv.style.touchAction='pan-y'}
+ const rtg=new THREE.WebGLRenderTarget(4,4,{samples:SMALL?0:4,type:THREE.HalfFloatType});const comp=new EffectComposer(R,rtg);comp.addPass(new RenderPass(scene,cam));const b=o.bloom||[.6,.5,1];const bloom=new UnrealBloomPass(new THREE.Vector2(4,4),b[0],b[1],b[2]);comp.addPass(bloom);comp.addPass(new OutputPass());
+ const S={R,scene,cam,ctl,comp,bloom,host,cv,tw:null,ticks:[],started:false,vis:true,fovW:o.fov||42,fovN:o.fovN||58};
+ S.flyTo=(p,t,d=2)=>{S.tw={p0:cam.position.clone(),t0:ctl.target.clone(),p1:new THREE.Vector3(...p),t1:new THREE.Vector3(...t),s:performance.now(),d:RM?1:d*1000}};
+ const ease=k=>k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
+ S.shots=(el,list)=>{el.innerHTML=list.map((s,i)=>`<button class="gl" type="button" data-i="${i}" aria-pressed="${i===0}">${s[0]}</button>`).join('');S.press=i=>el.querySelectorAll('button').forEach((x,j)=>x.setAttribute('aria-pressed',j===i));el.addEventListener('click',e=>{const bt=e.target.closest('button');if(!bt)return;S.press(+bt.dataset.i);list[+bt.dataset.i][1]()})};
+ const ex=host.querySelector('.explore');if(ex)ex.onclick=e=>{const on=ex.getAttribute('aria-pressed')!=='true';ex.setAttribute('aria-pressed',on);ex.textContent=on?'Done exploring':'Explore in 3D';ctl.enabled=on;cv.style.touchAction=on?'none':'pan-y'};
+ cv.addEventListener('pointerdown',()=>{if(!COARSE)ctl.enableZoom=true});host.addEventListener('pointerleave',()=>{ctl.enableZoom=false});
+ const ro=new ResizeObserver(()=>{const w=host.clientWidth,h=host.clientHeight;R.setSize(w,h,false);comp.setSize(w,h);cam.aspect=w/h;cam.fov=cam.aspect<1?S.fovN:S.fovW;cam.updateProjectionMatrix()});ro.observe(host);
+ new IntersectionObserver(es=>S.vis=es[0].isIntersecting).observe(host);
+ const card=host.querySelector('.hcard');if(card){const mq=matchMedia('(max-width:900px)');const place=()=>{if(mq.matches)host.after(card);else host.appendChild(card)};place();mq.addEventListener('change',place)}
+ S.ray=new THREE.Raycaster();S.ndc=new THREE.Vector2();S.pick=(e,objs,rec=true)=>{const r=cv.getBoundingClientRect();S.ndc.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);S.ray.setFromCamera(S.ndc,cam);return S.ray.intersectObjects(objs,rec)};
+ S.onClick=fn=>{let d=null;cv.addEventListener('pointerdown',e=>d={x:e.clientX,y:e.clientY});cv.addEventListener('pointerup',e=>{if(d&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<6)fn(e)})};
+ S.labels=[];S.label=(html,pos,cls='lbl gl')=>{const el=document.createElement('div');el.className=cls;el.innerHTML=html;host.querySelector('.ov').appendChild(el);const L={el,pos,show:true};S.labels.push(L);return L};
+ const pv=new THREE.Vector3();let last=performance.now();
+ S.run=onStart=>{const frame=now=>{requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000);last=now;if(!S.vis&&S.started)return;
+  if(S.tw){const k=Math.min(1,(now-S.tw.s)/S.tw.d),e=ease(k);cam.position.lerpVectors(S.tw.p0,S.tw.p1,e);ctl.target.lerpVectors(S.tw.t0,S.tw.t1,e);if(k>=1)S.tw=null}
+  S.ticks.forEach(f=>f(dt,now/1000,now));ctl.update();
+  const W=host.clientWidth,H=host.clientHeight;S.labels.forEach(l=>{pv.copy(l.pos);pv.project(cam);const sh=l.show&&pv.z<1&&Math.abs(pv.x)<1.05&&Math.abs(pv.y)<1.05&&W>560;l.el.style.opacity=sh?1:0;if(sh)l.el.style.transform=`translate(${(pv.x*.5+.5)*W}px,${(-pv.y*.5+.5)*H}px) translate(-50%,-100%)`});
+  comp.render();if(!S.started){S.started=true;const op=host.querySelector('.opening');if(op)op.classList.add('out');onStart&&onStart()}};requestAnimationFrame(frame)};
+ return S}
+function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;t.userData.c=c;return t}
+function themeWatch(){matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>figs.forEach(f=>f()))}
+
+/* ===== data ===== */
+sd=31;const NP=18,NF=24;const MO=[];let mrr=318e3,cash=3.4e6,sm=245e3,rd=290e3,ga=105e3;
+for(let i=0;i<NP;i++){const k=i-(NP-1);if(i)mrr*=1.037+gauss()*.005;sm*=1.014+gauss()*.006;rd*=1.013+gauss()*.005;ga*=1.009+gauss()*.005;const rev=mrr+18e3+gauss()*4e3,cogs=rev*(.225-i*.0015),burn=sm+rd+ga+cogs-rev,raise=k===-11?14e6:0;cash+=raise-burn;
+ MO.push({k,d:mAt(k),mrr,rev,cogs,sm,rd,ga,burn,cash,raise,newArr:0})}
+MO.forEach((m,i)=>m.newArr=i?(m.mrr-MO[i-1].mrr)*12:0);
+const NOW=MO[NP-1];
+const PLANS={base:{n:'Base',g:i=>.022,c:i=>.016,col:'#e8b54a'},hire:{n:'Hiring plan',g:i=>i<6?.022:.03,c:i=>i<12?.04:.012,col:'#7fb8ff'},down:{n:'Downturn',g:i=>-.004,c:i=>.012,col:'#ff6b5e'}};
+function proj(key){const P=PLANS[key];let mrr=NOW.mrr,cash=NOW.cash,op=NOW.sm+NOW.rd+NOW.ga;const out=[];let runOut=null;
+ for(let i=0;i<36;i++){mrr*=1+P.g(i);op*=1+P.c(i);const rev=mrr+18e3,cogs=rev*.2,burn=op+cogs-rev;cash-=burn;out.push({k:i+1,d:mAt(i+1),mrr,rev,burn,cash});if(cash<0&&runOut==null)runOut=i+1}
+ const profitable=out.findIndex(o=>o.burn<0);return{out,runOut,profitable:profitable<0?null:profitable+1}}
+const PJ={base:proj('base'),hire:proj('hire'),down:proj('down')};
+const runTxt=p=>p.runOut?`${p.runOut} months`:p.profitable?'never runs out':'36+ months';
+const BAR=250e3;
+/* ===== KPIs ===== */
+const gm=1-NOW.cogs/NOW.rev;
+kpis($('#kpis'),[['Cash in the bank',NOW.cash,usd,'▲ Series A $14M in '+fm(mAt(-11)),1],['Runway (base plan)',PJ.base.runOut||36,v=>Math.round(v)+' months','cash lasts to '+MON[mAt(PJ.base.runOut||36).getMonth()]+' '+mAt(PJ.base.runOut||36).getFullYear(),1],['Monthly recurring revenue',NOW.mrr,usd,'▲ '+pct(NOW.mrr/MO[NP-13].mrr-1)+' in 12 months',1],['Net burn · last month',NOW.burn,usd,'▼ '+pct(1-NOW.burn/MO[NP-7].burn)+' vs 6 months ago',1],['Gross margin',gm*100,v=>v.toFixed(1)+'%','▲ 2.1 pts this year',1],['Net revenue retention',112,v=>Math.round(v)+'%','▲ above 100% means growth from existing customers',1]]);
+$('#finding').textContent=`Aurum has ${usd(NOW.cash)} in the bank and ${runTxt(PJ.base)} of runway on the current plan. Revenue is growing ${pct(NOW.mrr/MO[NP-13].mrr-1)} a year while burn falls, but the hiring plan would cut runway to ${runTxt(PJ.hire)}.`;
+/* ===== 3D vault ===== */
+const S=makeStage({exposure:1.05,shadows:true,bg:0x0a0908,fov:40,cam:[0,9,26],target:[0,1.2,-1],bloom:[.45,.4,1.45],maxD:40,minD:3,maxPolar:1.45});
+const {scene,cam}=S;scene.fog=new THREE.Fog(0x0a0908,22,48);
+scene.add(new THREE.HemisphereLight(0xfff1d6,0x1a120a,.35));
+const key=new THREE.SpotLight(0xffe2b0,520,40,.7,.5,1.6);key.position.set(3,14,9);key.target.position.set(0,0,-1);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.bias=-.0004;scene.add(key,key.target);
+const fill=new THREE.SpotLight(0xbcd2ff,120,40,.9,.7,1.8);fill.position.set(-10,8,6);fill.target.position.set(0,0,-2);scene.add(fill,fill.target);
+const inside=new THREE.PointLight(0xffb45a,40,12,1.6);inside.position.set(0,2.6,-8.4);scene.add(inside);
+/* room */
+const steelTex=canvasTex(1024,512,(x,w,h)=>{x.fillStyle='#3a3b40';x.fillRect(0,0,w,h);for(let i=0;i<9000;i++){x.fillStyle=`rgba(${Math.random()<.5?255:0},${Math.random()<.5?255:0},255,${Math.random()*.025})`;x.fillRect(Math.random()*w,Math.random()*h,Math.random()*60,1)}
+ x.strokeStyle='#1e1f23';x.lineWidth=4;for(let c=0;c<=4;c++){x.beginPath();x.moveTo(c*w/4,0);x.lineTo(c*w/4,h);x.stroke()}for(let r=0;r<=2;r++){x.beginPath();x.moveTo(0,r*h/2);x.lineTo(w,r*h/2);x.stroke()}
+ x.fillStyle='#55575e';for(let c=0;c<4;c++)for(let r=0;r<2;r++)for(const[px,py]of[[14,14],[w/4-14,14],[14,h/2-14],[w/4-14,h/2-14]]){x.beginPath();x.arc(c*w/4+px,r*h/2+py,4,0,7);x.fill()}});steelTex.wrapS=steelTex.wrapT=THREE.RepeatWrapping;
+const wallM=new THREE.MeshStandardMaterial({map:steelTex,metalness:.7,roughness:.5,color:0x9a9ca4});
+{const t=steelTex.clone();t.repeat.set(3,1.2);t.needsUpdate=true;const back=new THREE.Mesh(new THREE.PlaneGeometry(36,12),new THREE.MeshStandardMaterial({map:t,metalness:.7,roughness:.5,color:0x8a8c94}));back.position.set(0,6,-6.6);back.receiveShadow=true;scene.add(back);
+ for(const sx of[-1,1]){const sw=new THREE.Mesh(new THREE.PlaneGeometry(30,12),wallM);sw.position.set(sx*15,6,8);sw.rotation.y=-sx*Math.PI/2;scene.add(sw)}}
+{const ft=canvasTex(1024,1024,(x,w,h)=>{x.fillStyle='#1b1915';x.fillRect(0,0,w,h);for(let i=0;i<4;i++)for(let j=0;j<4;j++){x.fillStyle=`hsl(35,8%,${9+Math.random()*3}%)`;x.fillRect(i*256+2,j*256+2,252,252)}for(let i=0;i<20000;i++){x.fillStyle=`rgba(255,240,220,${Math.random()*.04})`;x.fillRect(Math.random()*w,Math.random()*h,2,2)}});ft.wrapS=ft.wrapT=THREE.RepeatWrapping;ft.repeat.set(9,9);
+ const fl=new THREE.Mesh(new THREE.PlaneGeometry(40,40),new THREE.MeshStandardMaterial({map:ft,roughness:.22,metalness:.35,color:0xbdb6aa}));fl.rotation.x=-Math.PI/2;fl.receiveShadow=true;scene.add(fl)}
+for(const z of[-4,0,4,8]){const s=new THREE.Mesh(new THREE.BoxGeometry(18,.06,.25),new THREE.MeshBasicMaterial({color:new THREE.Color(2.2,1.9,1.5)}));s.position.set(0,11.5,z);scene.add(s)}
+/* vault door */
+const steel=new THREE.MeshStandardMaterial({color:0xc5c8cf,metalness:.92,roughness:.28});const darkSteel=new THREE.MeshStandardMaterial({color:0x6d7078,metalness:.9,roughness:.35});const brass=new THREE.MeshStandardMaterial({color:0xd9a441,metalness:1,roughness:.25});
+const DC=new THREE.Vector3(0,2.9,-6.55);
+{const frame=new THREE.Mesh(new THREE.TorusGeometry(2.62,.32,24,96),new THREE.MeshStandardMaterial({color:0x8a8e96,metalness:.9,roughness:.45}));frame.position.copy(DC);frame.castShadow=true;scene.add(frame);
+ const tunnel=new THREE.Mesh(new THREE.CylinderGeometry(2.45,2.45,2.4,64,1,true),darkSteel);tunnel.rotation.x=Math.PI/2;tunnel.position.set(DC.x,DC.y,DC.z-1.2);tunnel.material.side=THREE.DoubleSide;scene.add(tunnel);
+ const boxes=canvasTex(1024,1024,(x,w,h)=>{x.fillStyle='#2b2c30';x.fillRect(0,0,w,h);const n=8;for(let i=0;i<n;i++)for(let j=0;j<n;j++){const g=x.createLinearGradient(0,j*h/n,0,(j+1)*h/n);g.addColorStop(0,'#8d9098');g.addColorStop(1,'#5b5e66');x.fillStyle=g;x.fillRect(i*w/n+6,j*h/n+6,w/n-12,h/n-12);x.fillStyle='#d9a441';x.beginPath();x.arc(i*w/n+w/n/2,j*h/n+h/n*.55,7,0,7);x.fill();x.fillStyle='#22232a';x.fillRect(i*w/n+w/n/2-18,j*h/n+18,36,10)}});
+ const bw=new THREE.Mesh(new THREE.CircleGeometry(2.45,64),new THREE.MeshStandardMaterial({map:boxes,metalness:.8,roughness:.4}));bw.position.set(DC.x,DC.y,DC.z-2.38);scene.add(bw);
+ const hinge=new THREE.Group();hinge.position.set(DC.x+2.62,DC.y,DC.z+.2);scene.add(hinge);const door=new THREE.Group();door.position.set(-2.4,0,0);hinge.add(door);hinge.rotation.y=-1.95;
+ const disc=new THREE.Mesh(new THREE.CylinderGeometry(2.36,2.36,.75,96),steel);disc.rotation.x=Math.PI/2;disc.castShadow=true;door.add(disc);
+ [1.9,1.45,1.0].forEach((r,i)=>{const g=new THREE.Mesh(new THREE.TorusGeometry(r,.05,12,96),i%2?brass:darkSteel);g.position.z=.38;door.add(g)});
+ for(let i=0;i<16;i++){const a=i/16*Math.PI*2,b=new THREE.Mesh(new THREE.CylinderGeometry(.11,.11,.55,16),steel);b.position.set(Math.cos(a)*2.36,Math.sin(a)*2.36,0);b.rotation.z=a+Math.PI/2;door.add(b)}
+ const hub=new THREE.Mesh(new THREE.CylinderGeometry(.32,.32,.3,32),brass);hub.rotation.x=Math.PI/2;hub.position.z=.5;door.add(hub);const wheel=new THREE.Group();wheel.position.z=.62;door.add(wheel);wheel.add(new THREE.Mesh(new THREE.TorusGeometry(.78,.05,12,64),brass));
+ for(let i=0;i<3;i++){const sp=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,1.56,12),brass);sp.rotation.z=i*Math.PI/3;wheel.add(sp);const kn=new THREE.Mesh(new THREE.SphereGeometry(.08,16,12),brass);kn.position.set(Math.cos(i*2.094+Math.PI/2)*.86,Math.sin(i*2.094+Math.PI/2)*.86,0);wheel.add(kn)}
+ const back=new THREE.Mesh(new THREE.CircleGeometry(2.1,64),canvasTex.length?new THREE.MeshStandardMaterial({map:canvasTex(512,512,(x,w,h)=>{x.fillStyle='#7a7d85';x.fillRect(0,0,w,h);x.strokeStyle='#5a5d64';x.lineWidth=6;for(let i=0;i<7;i++){x.beginPath();x.arc(w/2,h/2,40+i*30,0,7);x.stroke()}x.fillStyle='#c79a3e';for(let i=0;i<12;i++){const a=i/12*6.283;x.fillRect(w/2+Math.cos(a)*170-14,h/2+Math.sin(a)*170-6,28,12)}}),metalness:.85,roughness:.35}):steel);back.position.z=-.38;back.rotation.y=Math.PI;door.add(back);
+ S.door={hinge,wheel}}
+/* runway sign */
+const signT=canvasTex(1600,220,()=>{});const sign=new THREE.Mesh(new THREE.PlaneGeometry(7.2,.99),new THREE.MeshBasicMaterial({map:signT,color:new THREE.Color(1.5,1.5,1.5),toneMapped:false}));sign.position.set(0,6.55,-6.5);scene.add(sign);
+{const fr=new THREE.Mesh(new THREE.BoxGeometry(7.5,1.25,.12),new THREE.MeshStandardMaterial({color:0x111111,metalness:.6,roughness:.4}));fr.position.set(0,6.55,-6.58);scene.add(fr)}
+function drawSign(key){const c=signT.userData.c,x=c.getContext('2d'),p=PJ[key];x.fillStyle='#060403';x.fillRect(0,0,c.width,c.height);const txt=p.runOut?`RUNWAY ${p.runOut} MONTHS · CASH LASTS TO ${(MON[mAt(p.runOut).getMonth()]+' '+mAt(p.runOut).getFullYear()).toUpperCase()}`:`PROFITABLE IN ${p.profitable} MONTHS · CASH NEVER RUNS OUT`;
+ x.font='800 66px "Inter Tight",monospace';x.textAlign='center';x.textBaseline='middle';x.shadowColor=key==='down'?'#ff3b2f':'#ffb02e';x.shadowBlur=24;x.fillStyle=key==='hire'?'#ffd27a':key==='down'?'#ff6b5e':'#ffcf6a';x.fillText(txt,800,114);
+ x.shadowBlur=0;x.fillStyle='rgba(0,0,0,.5)';for(let i=0;i<c.width;i+=8)x.fillRect(i,0,2,c.height);for(let j=0;j<c.height;j+=8)x.fillRect(0,j,c.width,2);signT.needsUpdate=true}
+/* gold */
+const barGeo=new THREE.BoxGeometry(.5,.13,.24,1,1,1);{const p=barGeo.attributes.position;for(let i=0;i<p.count;i++)if(p.getY(i)>0){p.setX(i,p.getX(i)*.84);p.setZ(i,p.getZ(i)*.76)}barGeo.computeVertexNormals();barGeo.translate(0,.065,0)}
+const goldM=new THREE.MeshPhysicalMaterial({color:0xffc04d,metalness:1,roughness:.2,clearcoat:.35,clearcoatRoughness:.2,envMapIntensity:1.4});
+const glassM=new THREE.MeshPhysicalMaterial({color:0xffe2a8,metalness:0,roughness:.06,transmission:.92,thickness:.25,ior:1.45,transparent:true,opacity:.9,emissive:0x2a1800,envMapIntensity:1.2});
+const MAXB=900,gold=new THREE.InstancedMesh(barGeo,goldM,MAXB),glass=new THREE.InstancedMesh(barGeo,glassM,520);gold.castShadow=true;gold.receiveShadow=true;gold.frustumCulled=glass.frustumCulled=false;scene.add(gold,glass);
+const ST=[],NS=18,RAD=8.2,CEN=new THREE.Vector3(0,0,-6.2);
+const plM=new THREE.MeshStandardMaterial({color:0x26262b,metalness:.85,roughness:.32});
+for(let i=0;i<NS;i++){const a=lerp(-1.2,1.2,i/(NS-1)),x=Math.sin(a)*RAD,z=CEN.z+Math.cos(a)*RAD,fc=i>=12,k=i-11;const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=a;scene.add(g);
+ const pl=new THREE.Mesh(new RoundedBoxGeometry(1.05,.32,.78,3,.04),plM);pl.position.y=.16;pl.castShadow=pl.receiveShadow=true;g.add(pl);
+ const pt=canvasTex(320,96,(c,w,h)=>{const gr=c.createLinearGradient(0,0,0,h);gr.addColorStop(0,fc?'#9fb7d9':'#f0cd78');gr.addColorStop(1,fc?'#5d7598':'#a77a24');c.fillStyle=gr;c.fillRect(0,0,w,h);c.fillStyle='#1b1306';c.font='800 30px "Inter Tight",sans-serif';c.textAlign='center';c.fillText(k===0?'TODAY':fm(mAt(k)).toUpperCase(),w/2,38);c.font='600 26px "Inter Tight",sans-serif';c.fillText(fc?'FORECAST':'',w/2,76)});
+ const plq=new THREE.Mesh(new THREE.PlaneGeometry(.62,.19),new THREE.MeshStandardMaterial({map:pt,metalness:.6,roughness:.35}));plq.position.set(0,.17,.395);g.add(plq);
+ const lab=S.label('',new THREE.Vector3(x,1.8,z),'lbl gl');lab.show=false;ST.push({i,k,fc,g,x,z,a,bars:0,lab,n:0})}
+const BI=[];/* bar instances: {s,slot,gold,t0} */
+const o3=new THREE.Object3D(),slotPos=(slot)=>{const l=Math.floor(slot/4),q=slot%4,odd=l%2;const dx=odd?(q%2?.13:-.13):(q%2?.26:-.26),dz=odd?(q<2?.26:-.26):(q<2?.13:-.13);return{dx,dz,y:.32+l*.13,rot:odd?Math.PI/2:0}};
+let SCEN='base',T0=0;
+function cashFor(st){return st.fc?PJ[SCEN].out[st.k-1].cash:MO[NP-1+st.k].cash}
+function layout(drop){const now=performance.now();let gi=0,ci=0;BI.length=0;
+ ST.forEach(st=>{const c=Math.max(0,cashFor(st)),n=Math.round(c/BAR);st.n=n;st.cash=c;st.lab.el.innerHTML=`${st.k===0?'Today · ':''}${usd(cashFor(st))}`;
+  for(let s=0;s<n;s++){BI.push({st,slot:s,g:!st.fc,idx:st.fc?ci++:gi++,t0:drop?now+(drop==='all'?st.i*90:0)+s*(drop==='all'?22:14)+(drop==='fc'?(st.i-12)*80:0):0})}});
+ gold.count=gi;glass.count=ci;S.dropping=drop?true:false}
+const tmpM=new THREE.Matrix4();
+function placeBars(now){let busy=false;BI.forEach(b=>{const p=slotPos(b.slot),st=b.st;let y=p.y,sc=1;if(b.t0){const t=(now-b.t0)/650;if(t<0){y+=6;sc=0}else if(t<1){const e=t<.75?1-Math.pow(1-t/.75,2):1-Math.sin((t-.75)/.25*Math.PI)*.08;y+=6*(1-e)}busy=busy||t<1}
+ o3.position.set(st.x,0,st.z);o3.rotation.set(0,st.a,0);o3.updateMatrix();const base=o3.matrix.clone();o3.position.set(p.dx,y,p.dz);o3.rotation.set(0,p.rot,0);o3.scale.setScalar(sc);o3.updateMatrix();tmpM.multiplyMatrices(base,o3.matrix);(b.g?gold:glass).setMatrixAt(b.idx,tmpM)});
+ gold.instanceMatrix.needsUpdate=glass.instanceMatrix.needsUpdate=true;return busy}
+/* coins of light: revenue flowing in */
+const sparks=new THREE.InstancedMesh(new THREE.SphereGeometry(.035,8,6),new THREE.MeshBasicMaterial({color:new THREE.Color(3,2.2,.9)}),60);sparks.frustumCulled=false;scene.add(sparks);const SP=[...Array(60)].map(()=>({t:Math.random()}));
+/* picking + card */
+const tt=$('#ttip');let SEL=null;
+const hitStack=e=>{const h=S.pick(e,[gold,glass,...ST.map(s=>s.g)]);if(!h.length)return null;const o=h[0];if(o.object===gold||o.object===glass){const b=BI.find(q=>q.g===(o.object===gold)&&q.idx===o.instanceId);return b?b.st:null}let p=o.object;while(p&&!ST.find(s=>s.g===p))p=p.parent;return p?ST.find(s=>s.g===p):null};
+S.cv.addEventListener('pointermove',e=>{if(e.buttons)return;const st=hitStack(e);S.cv.style.cursor=st?'pointer':'grab';const r=S.cv.getBoundingClientRect();if(st){tt.innerHTML=`<b>${st.k===0?'Today':fm(mAt(st.k))}${st.fc?' · forecast':''}</b><br><small>${usd(cashFor(st))} cash · ${st.n} bars</small>`;tt.style.left=Math.min(e.clientX-r.left+14,r.width-240)+'px';tt.style.top=(e.clientY-r.top-46)+'px';tt.style.opacity=1}else tt.style.opacity=0});
+S.cv.addEventListener('pointerleave',()=>tt.style.opacity=0);
+S.onClick(e=>{const st=hitStack(e);if(st)selectStack(st)});
+function selectStack(st){SEL=st;ST.forEach(s=>s.lab.show=s===st);const d=new THREE.Vector3(Math.sin(st.a),0,Math.cos(st.a));S.flyTo([st.x+d.x*4.2+d.z*1.2,2.6,st.z+d.z*4.2-d.x*1.2],[st.x,.9,st.z],1.8);card(st);S.press&&S.press(-1)}
+function card(st){const el=$('#hcard');
+ if(!st){const p=PJ[SCEN],peak=MO.reduce((a,m)=>m.cash>a.cash?m:a);el.innerHTML=`<h3>Inside the vault</h3><p class="sub">Twelve months of real cash on the left, six months of forecast in glass on the right. The runway sign above the door updates with the plan.</p>
+  <div class="hk two"><div><small>Cash today</small><b>${usd(NOW.cash)}</b></div><div><small>Runway · ${PLANS[SCEN].n}</small><b style="color:${PLANS[SCEN].col}">${runTxt(p)}</b></div><div><small>Burn last month</small><b>${usd(NOW.burn)}</b></div><div><small>Bars in the vault</small><b>${Math.round(NOW.cash/BAR)}</b></div></div>
+  <p class="lab">THE THREE PLANS</p><div class="dl">${Object.entries(PLANS).map(([k,P])=>`<button type="button" data-s="${k}"><i style="background:${P.col}"></i><span><b>${P.n}</b><span>${k==='base'?'Growth 2.2% a month, costs +1.6%':k==='hire'?'Hire 22 people over 12 months':'Revenue shrinks 0.4% a month'}</span></span><em>${runTxt(PJ[k])}</em></button>`).join('')}</div>
+  <div class="ins"><b>What the board should know</b>Cash peaked at ${usd(peak.cash)} after the Series A in ${fm(peak.d)}. Burn has ${NOW.burn<MO[NP-7].burn?'fallen':'risen'} ${pct(Math.abs(1-NOW.burn/MO[NP-7].burn))} in six months; the hiring plan buys faster growth but brings the next raise forward ${Math.max(0,(PJ.base.runOut||36)-(PJ.hire.runOut||36))} months.</div>`;return}
+ const m=st.fc?PJ[SCEN].out[st.k-1]:MO[NP-1+st.k],prev=st.fc?(st.k>1?PJ[SCEN].out[st.k-2]:NOW):MO[NP-2+st.k];
+ const rows=st.fc?`<div class="hk two"><div><small>Revenue</small><b>${usd(m.rev)}</b></div><div><small>Net burn</small><b>${usd(m.burn)}</b></div><div><small>Cash at month end</small><b>${usd(m.cash)}</b></div><div><small>Change</small><b style="color:${m.cash>=prev.cash?'var(--pos)':'var(--neg)'}">${usd(m.cash-prev.cash)}</b></div></div>`
+  :`<div class="hk"><div><small>Revenue</small><b>${usd(m.rev)}</b></div><div><small>Cost of sales</small><b>${usd(m.cogs)}</b></div><div><small>Sales & marketing</small><b>${usd(m.sm)}</b></div><div><small>R&D</small><b>${usd(m.rd)}</b></div><div><small>Admin</small><b>${usd(m.ga)}</b></div><div><small>Net burn</small><b style="color:var(--neg)">${usd(m.burn)}</b></div></div>
+   <div class="hk two"><div><small>Cash at month end</small><b>${usd(m.cash)}</b></div><div><small>Change</small><b style="color:${m.cash>=(prev?prev.cash:0)?'var(--pos)':'var(--neg)'}">${prev?usd(m.cash-prev.cash):'—'}</b></div></div>`;
+ el.innerHTML=`<button class="x" type="button" id="hcx" aria-label="Back to the vault guide">×</button><p class="lab" style="margin-top:0">${st.fc?'FORECAST · '+PLANS[SCEN].n.toUpperCase():'ACTUAL'}</p><h3>${st.k===0?'Today · ':''}${MON[mAt(st.k).getMonth()]} ${mAt(st.k).getFullYear()}</h3><p class="sub">${st.n} gold bars · ${usd(cashFor(st))} in the bank</p>${rows}
+ <div class="ins"><b>${m.raise?'Series A closed':'Reading this month'}</b>${m.raise?`$14M arrived this month, which is why this stack towers over the ones before it.`:st.fc?`At this pace the vault ${m.burn>0?'loses':'gains'} about ${Math.round(Math.abs(m.burn)/BAR)} bars a month.`:`Revenue covered ${pct(m.rev/(m.rev+m.burn))} of costs; the rest came out of the vault.`}</div>`;
+ $('#hcx').onclick=()=>{SEL=null;ST.forEach(s=>s.lab.show=false);card(null);SH[0][1]();S.press(0)}}
+$('#hcard').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b)setScen(b.dataset.s)});
+function setScen(k){SCEN=k;$$('#scen button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.s===k));layout('fc');drawSign(k);glassM.emissive.set(k==='down'?0x3a0a04:k==='hire'?0x0a1a33:0x2a1800);
+ const h=$('#hud');h.innerHTML=`<b>${runTxt(PJ[k])}</b><span>${PLANS[k].n} · runway</span>`;h.classList.add('on');clearTimeout(S.ht);S.ht=setTimeout(()=>h.classList.remove('on'),2600);if(!SEL)card(null);else card(SEL);S.flyTo([9,4.5,8.5],[4,1,-1],1.6);S.press(2)}
+$('#scen').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setScen(b.dataset.s)});
+$('#rain').onclick=()=>{layout('all');S.flyTo(...SH[0].slice(2));S.press(0)};
+const SH=[['Vault',()=>{SEL=null;card(null);S.flyTo([3.4,7.2,17],[2.6,1.4,-2],2)},[3.4,7.2,17],[2.6,1.4,-2]],['Today',()=>selectStack(ST[11])],['Forecast',()=>{SEL=null;card(null);S.flyTo([9,4.5,8.5],[4,1,-1],2)}],['The door',()=>{SEL=null;card(null);S.flyTo([-2.2,3.4,4.5],[1.2,2.8,-6.5],2.2)}],['Gold close-up',()=>{SEL=null;card(null);S.flyTo([-5.4,1.6,2.6],[-6.5,.8,-1.2],2.2)}]];
+S.shots($('#shots'),SH.map(s=>[s[0],s[1]]));
+/* frame ticks */
+S.ticks.push((dt,T,now)=>{placeBars(now);if(!RM)S.door.wheel.rotation.z=Math.sin(T*.4)*.25;
+ const today=ST[11];SP.forEach((s,i)=>{s.t+=dt*.35;if(s.t>1)s.t-=1;const a=s.t,ang=i*2.399;o3.position.set(today.x+Math.cos(ang)*(1.4-a*1.2),.4+a*2.2+Math.sin(T*2+i)*.05,today.z+Math.sin(ang)*(1.4-a*1.2));o3.rotation.set(0,0,0);o3.scale.setScalar(Math.sin(a*Math.PI));o3.updateMatrix();sparks.setMatrixAt(i,o3.matrix)});sparks.instanceMatrix.needsUpdate=true});
+layout(false);drawSign('base');card(null);
+S.run(()=>{layout('all');S.flyTo([3.4,7.2,17],[2.6,1.4,-2],RM?.01:4)});
+/* ===== charts ===== */
+const LAB=MO.map(m=>fm(m.d));
+{const fc=PJ.base.out.slice(0,12),n=NP+12;fig('f-mrr',(s,W,H)=>lineChart(s,W,H,{n,series:[{v:MO.map(m=>m.mrr),c:C().acc,area:.12},{v:[NOW.mrr,...fc.map(f=>f.mrr)],from:NP-1,c:C().acc,dash:'5 4'}],band:{from:NP-1,lo:[NOW.mrr,...fc.map((f,i)=>f.mrr*(1-.018*Math.sqrt(i+1)))],hi:[NOW.mrr,...fc.map((f,i)=>f.mrr*(1+.018*Math.sqrt(i+1)))]},xl:i=>i%3===0?fm(mAt(i-NP+1)):null,fmt:usd,ymin:0,marks:[{i:NP-1,t:'Today'}]}));
+ hoverRead('f-mrr',i=>i<NP?`${fm(MO[i].d)} · ${usd(MO[i].mrr)} MRR`:`${fm(fc[i-NP].d)} · ${usd(fc[i-NP].mrr)} forecast`);
+ $('#i-mrr').textContent=`Recurring revenue reached ${usd(NOW.mrr)} a month, up ${pct(NOW.mrr/MO[0].mrr-1)} in 18 months. On the current trend it passes ${usd(Math.ceil(fc[11].mrr/1e5)*1e5)} a month by ${MON[fc[11].d.getMonth()]} ${fc[11].d.getFullYear()}.`}
+fig('f-run',(s,W,H)=>{const c=C(),n=31;lineChart(s,W,H,{n,series:[['down',c.neg],['hire',c.a2],['base',c.acc]].map(([k,col])=>({v:[NOW.cash,...PJ[k].out.slice(0,30).map(o=>o.cash)],c:col,lab:PLANS[k].n})),xl:i=>i%6===0?fm(mAt(i)):null,fmt:usd,zero:true,ymin:Math.min(0,...PJ.down.out.slice(0,30).map(o=>o.cash))});});
+$('#i-run').textContent=`On the base plan cash lasts ${runTxt(PJ.base)}; the hiring plan shortens that to ${runTxt(PJ.hire)}, and a downturn to ${runTxt(PJ.down)}. Start raising 9 months before the line hits zero.`;
+fig('f-pl',(s,W,H)=>{const c=C(),m=NOW,st=[['Revenue',m.rev,'t'],['Cost of sales',-m.cogs],['Gross profit',m.rev-m.cogs,'t'],['Sales & marketing',-m.sm],['R&D',-m.rd],['Admin',-m.ga],['Operating result',-m.burn,'t']];
+ const L=10,B=40,T=16,bw=(W-L)/st.length,mx=m.rev*1.1,mn=-m.burn*1.25,y=v=>T+(mx-v)/(mx-mn)*(H-T-B);let g=`<line x1="${L}" x2="${W}" y1="${y(0)}" y2="${y(0)}" stroke="${c.ink}" opacity=".4"/>`,run=0;
+ st.forEach((q,i)=>{let a,b,col;if(q[2]){a=0;b=q[1];run=q[1];col=q[1]>=0?c.acc:c.neg}else{a=run;b=run+q[1];run=b;col='#8a6d3b'}const top=y(Math.max(a,b)),h=Math.abs(y(a)-y(b));const xx=L+i*bw+bw*.14;
+  g+=`<rect class="gy" style="--i:${i*2}" x="${xx}" y="${top}" width="${bw*.72}" height="${Math.max(2,h)}" rx="3" fill="${col}"/><text x="${xx+bw*.36}" y="${top-5}" font-size="11" font-weight="800" text-anchor="middle">${usd(q[1])}</text><text x="${xx+bw*.36}" y="${H-22}" font-size="10.5" text-anchor="middle" opacity=".7">${q[0].split(' ')[0]}</text><text x="${xx+bw*.36}" y="${H-8}" font-size="10.5" text-anchor="middle" opacity=".7">${q[0].split(' ').slice(1).join(' ')}</text>`});s.innerHTML=g});
+$('#i-pl').textContent=`Of every dollar of revenue, ${Math.round(gm*100)} cents is left after hosting and support. R&D is the largest cost at ${usd(NOW.rd)}, leaving an operating loss of ${usd(NOW.burn)}.`;
+{const Q=[];for(let q=0;q<6;q++){const ms=MO.slice(q*3,q*3+3),burn=sum(ms.map(m=>m.burn)),na=sum(ms.map(m=>m.newArr));Q.push({l:'Q'+(q+1),v:burn/Math.max(1,na)})}const lastQ=Q[5].v,firstQ=Q[0].v;
+ fig('f-bm',(s,W,H)=>vbars(s,W,H,Q.map(q=>({l:q.l,v:q.v,t:q.v.toFixed(1)+'×',c:q.v<1.5?C().pos:q.v<2?C().acc:C().neg})),{fmt:v=>v.toFixed(1)+'×',line:{v:1.5,t:'Efficient below 1.5×'}}));
+ $('#i-bm').textContent=`Every $1 of new annual revenue now costs ${lastQ.toFixed(1)}$ of burn, down from ${firstQ.toFixed(1)}$ six quarters ago.`.replace(/(\d\.\d)\$/g,'$$$1');}
+{const D=[['Engineering',NOW.rd*3,NOW.rd*3*1.04],['Sales',NOW.sm*1.8,NOW.sm*1.8*.96],['Marketing',NOW.sm*1.2,NOW.sm*1.2*1.11],['Customer success',NOW.cogs*1.6,NOW.cogs*1.6*.98],['Admin & legal',NOW.ga*3,NOW.ga*3*.93]].map(([l,b,a])=>({l,v:a,m:b,c:a>b*1.03?C().neg:C().acc,t:usd(a)+' · '+(a>=b?'+':'')+pct(a/b-1)}));
+ fig('f-bud',(s,W,H)=>hbars(s,W,H,D,{max:Math.max(...D.map(d=>Math.max(d.v,d.m)))*1.05,L:W<480?100:126}));$('#i-bud').textContent='Marketing is 11% over budget this quarter and engineering 4% over; admin and sales are under. Overall spend is within 2% of plan.'}
+{const AR=[['Current',612e3,'#5fd39a'],['1–30 days',214e3,'#e8b54a'],['31–60',96e3,'#ff9a3d'],['61–90',41e3,'#ff6b5e'],['90+',58e3,'#c2304a']],tot=sum(AR.map(a=>a[1]));
+ fig('f-ar',(s,W,H)=>{let x=0,g='';AR.forEach((a,i)=>{const w=a[1]/tot*W;g+=`<rect class="gx" style="--i:${i*3}" x="${x}" y="6" width="${Math.max(1,w-2)}" height="26" rx="4" fill="${a[2]}"/><text x="${x+2}" y="50" font-size="11" font-weight="700">${a[0]}</text><text x="${x+2}" y="64" font-size="11" opacity=".7">${usd(a[1])}</text>`;x+=w});s.innerHTML=g});
+ const OV=[['Northwind Health',38e3,94],['Pellucid Retail',27e3,71],['Orbit Freight',19e3,66],['Lumen Schools',14e3,52]];$('#r-ar').innerHTML=OV.map(o=>`<div class="rw"><div><b>${o[0]}</b><span>${o[2]} days overdue</span></div><div class="bar"><i data-w="${o[1]/38e3*100}" style="background:${o[2]>90?'#c2304a':'#ff6b5e'}"></i></div><b class="num">${usd(o[1])}</b></div>`).join('');
+ $('#i-ar').textContent=`Customers owe ${usd(tot)}; ${usd(AR[3][1]+AR[4][1])} is more than 60 days late, and four accounts make up most of it. Chasing them adds two weeks of runway.`}
+{const CO=['Q1','Q2','Q3','Q4','Q5','Q6'],cell=(v)=>{const t=clamp((v-.85)/.4,0,1);return`hsl(${lerp(8,42,t)},${lerp(70,85,t)}%,${lerp(30,52,t)}%)`};let h='<table class="heat" style="border-spacing:4px;width:100%"><tr><td></td>'+[0,1,2,3,4,5].map(q=>`<td style="opacity:.6;font-weight:600">+${q}Q</td>`).join('')+'</tr>';
+ CO.forEach((c,i)=>{h+=`<tr><td style="opacity:.7;text-align:right;padding-right:6px">${c} cohort</td>`;for(let q=0;q<6;q++){if(q>=6-i){h+='<td></td>';continue}const v=q===0?1:1+q*(.035+i*.004)-(i===3?.06*q/2:0);h+=`<td style="background:${cell(v)};color:#fff">${Math.round(v*100)}%</td>`}h+='</tr>'});$('#f-coh').innerHTML=h+'</table>';
+ $('#i-coh').textContent='Every cohort spends more over time: customers who joined six quarters ago now pay 118% of what they started with. Q4 dipped after a price change, then recovered.'}
+{const UE=[['Customer acquisition cost',usd(9400),.55,'per new customer'],['Payback',(14.2).toFixed(1)+' months',.6,'target under 18'],['Lifetime value',usd(51e3),.8,'at 78% margin'],['LTV to CAC',(5.4).toFixed(1)+'×',.9,'healthy above 3×'],['Logo churn',pct(.011,1)+' a month',.3,'down from 1.6%'],['Average contract',usd(26e3)+' a year',.7,'up 14% this year']];
+ $('#r-ue').innerHTML=UE.map(u=>`<div class="rw"><div><b>${u[0]}</b><span>${u[3]}</span></div><div class="bar"><i data-w="${u[2]*100}" style="background:var(--acc)"></i></div><b class="num">${u[1]}</b></div>`).join('');$('#i-ue').textContent='Each customer pays back their acquisition cost in 14 months and is worth 5.4× what it cost to win them.'}
+watchFigs();themeWatch();
+$('#load').onclick=()=>{const rows=$('#paste').value.trim().split(/\r?\n/).map(l=>l.split(',').map(x=>x.trim())).filter(r=>/^\d{4}-\d{2}$/.test(r[0])&&isFinite(+r[1])&&isFinite(+r[2]));if(!rows.length){$('#csvMsg').textContent='Please paste lines like 2026-11,8400000,430000.';return}
+ const l=rows[rows.length-1],c=+l[1],b=+l[2],tr=rows.length>2?(+rows[rows.length-3][2]-b)/2:0;let cash=c,burn=b,m=0;while(cash>0&&m<120&&burn>0){cash-=burn;burn=Math.max(0,burn-tr);m++}
+ $('#csvMsg').textContent=burn<=0&&cash>0?`At your current trend burn reaches zero before cash runs out: you are on track to break even.`:`About ${m} months of runway: cash runs out around ${fm(new Date(+l[0].slice(0,4),+l[0].slice(5)-1+m,1))} ${new Date(+l[0].slice(0,4),+l[0].slice(5)-1+m,1).getFullYear()}. Start fundraising by month ${Math.max(0,m-9)}.`};
+}
+</script>
+<!-- datadive-back -->
+<a href="/dashboards" id="dd-back" style="position:fixed;left:14px;bottom:14px;z-index:2147483000;display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:999px;background:rgba(10,14,25,.82);color:#fff;font:600 13px/1 Inter,system-ui,-apple-system,Segoe UI,sans-serif;text-decoration:none;border:1px solid rgba(255,255,255,.18);box-shadow:0 8px 24px rgba(0,0,0,.35);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)">&larr; All dashboards <span style="opacity:.6;font-weight:500">· Datadive</span></a>
+<!-- /datadive-back -->
+</body>
+</html>

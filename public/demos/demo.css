@@ -64,6 +64,14 @@ svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-widt
 .nav a.on { background: var(--a1-soft); color: var(--head); box-shadow: inset 0 0 0 1px var(--a1-line); }
 .nav a.on::before { content: ""; position: absolute; left: -16px; top: 10px; bottom: 10px; width: 3px; border-radius: 3px; background: linear-gradient(var(--a1), var(--a2)); }
 .side .spacer { flex: 1; }
+.side .nav { flex: 1; min-height: 0; overflow-y: auto; margin: 0 -6px; padding: 0 6px; scrollbar-width: thin; }
+.side .nav a { padding: 8px 12px; font-size: 13.5px; gap: 10px; }
+.side .nav a svg { width: 17px; height: 17px; flex: none; }
+.side .nav a span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.side .nav .n3d { font-style: normal; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 6px; background: var(--card2); color: var(--muted); }
+.side .nav a.on::before { left: -10px; }
+.side .cta-card { margin-top: 8px; }
+.side .cta-card .btn { border: 0; cursor: pointer; font-family: inherit; }
 .cta-card { padding: 16px; border-radius: 16px; background: linear-gradient(150deg, var(--a1-soft), transparent); border: 1px solid var(--a1-line); }
 .cta-card b { display: block; font: 700 15px var(--disp); margin-bottom: 4px; color: var(--head); }
 .cta-card p { margin: 0 0 12px; font-size: 12.5px; color: var(--muted); line-height: 1.45; }

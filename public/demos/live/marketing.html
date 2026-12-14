@@ -342,8 +342,6 @@ $('#load').onclick=()=>{const rows=$('#paste').value.trim().split(/\r?\n/).map(l
  const cs=rows.map(r=>({n:r[0],s:+r[1],v:+r[2],ro:+r[2]/+r[1]})).sort((a,b)=>b.ro-a.ro),lo=cs.filter(c=>c.ro<1);$('#csvMsg').textContent=`Best: ${cs[0].n} at ${cs[0].ro.toFixed(2)}×. ${lo.length?`${lo.length} below break-even (${lo.map(c=>c.n).join(', ')}): moving their ${usd(sum(lo.map(c=>c.s)))} to ${cs[0].n} is the first test.`:'Every campaign is above break-even.'}`};
 }
 </script>
-<!-- datadive-back -->
-<a href="/dashboards" id="dd-back" style="position:fixed;left:14px;bottom:14px;z-index:2147483000;display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:999px;background:rgba(10,14,25,.82);color:#fff;font:600 13px/1 Inter,system-ui,-apple-system,Segoe UI,sans-serif;text-decoration:none;border:1px solid rgba(255,255,255,.18);box-shadow:0 8px 24px rgba(0,0,0,.35);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)">&larr; All dashboards <span style="opacity:.6;font-weight:500">· Datadive</span></a>
-<!-- /datadive-back -->
+<!-- datadive-nav --><script src="/demos/dd-nav.js"></script><!-- /datadive-nav -->
 </body>
 </html>

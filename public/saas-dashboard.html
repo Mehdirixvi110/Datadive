@@ -23,7 +23,7 @@
   .plan-leg small { display: block; color: var(--dim); font-size: 11px; margin-top: 2px; } .plan-leg b { font-family: var(--mono); font-size: 13px; color: #fff; }
 </style>
 </head>
-<body>
+<body data-dd="sidebar">
 <div class="app">
 <main>
   <div class="top">
@@ -102,6 +102,7 @@
 </main>
 </div>
 
+<!-- datadive-nav --><script src="/demos/dd-nav.js"></script><!-- /datadive-nav -->
 <script type="module">
 import { shell, chips, setChip, kpis, chart, money, kmoney, num, pct, mlabel, grad, fade, insights, narrow } from "./demos/demo.js";
 import { orbit } from "./demos/saasviz.js";
@@ -221,8 +222,5 @@ function render() {
 }
 render();
 </script>
-<!-- datadive-back -->
-<a href="/dashboards" id="dd-back" style="position:fixed;left:14px;bottom:14px;z-index:2147483000;display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:999px;background:rgba(10,14,25,.82);color:#fff;font:600 13px/1 Inter,system-ui,-apple-system,Segoe UI,sans-serif;text-decoration:none;border:1px solid rgba(255,255,255,.18);box-shadow:0 8px 24px rgba(0,0,0,.35);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)">&larr; All dashboards <span style="opacity:.6;font-weight:500">· Datadive</span></a>
-<!-- /datadive-back -->
 </body>
 </html>

@@ -101,8 +101,13 @@ function registerTheme(name) {
 }
 
 // ---------- shell ----------
-const PAGES = [["shopify", "Shopify store", "cart"], ["medical", "Multi-clinic group", "stetho"], ["saas", "SaaS growth", "rocket"]];
-const href = (k) => (/-dashboard\/?$/.test(location.pathname) ? `${k}-dashboard` : `${k}-dashboard.html`);
+// Every live dashboard (list lives in /demos/dd-nav.js so all 15 pages share it).
+const NAV_ICON = { shopify: "cart", medical: "stetho", saas: "rocket", "ai-analytics": "bulb", finance: "dollar", sales: "trend", marketing: "target", hospital: "heart", ecommerce: "store", "social-media": "users", logistics: "truck", locations: "layers", ngo: "drop", "watch-configurator": "tag", agency: "box" };
+const PAGES = (window.DD && window.DD.list) || [
+  { slug: "shopify", title: "Shopify store", href: "/shopify-dashboard" },
+  { slug: "medical", title: "Multi-clinic group", href: "/medical-dashboard" },
+  { slug: "saas", title: "SaaS growth", href: "/saas-dashboard" },
+];
 
 export function shell(active, theme) {
   document.body.classList.add("theme-" + theme);
@@ -110,14 +115,15 @@ export function shell(active, theme) {
   const side = document.createElement("aside");
   side.className = "side";
   side.innerHTML = `
-    <a class="brand" href="${SITE}" aria-label="Datadive home"><div class="logo"></div></a>
-    <div class="nav-label">Live demos</div>
-    <nav class="nav">${PAGES.map(([k, t, ic]) => `<a href="${href(k)}" class="${k === active ? "on" : ""}">${icon(ic)}${t}</a>`).join("")}</nav>
-    <div class="spacer"></div>
-    <div class="cta-card"><b>Want this for your data?</b><p>Free one-page first look at your numbers. Founding clients pay only after delivery.</p>
-      <a class="btn" href="${SITE}/#contact">Get a free first look ${icon("arrow")}</a></div>
-    <a class="back" href="${SITE}">${icon("back")} Back to datadive website</a>`;
+    <a class="brand" href="/" aria-label="Datadive home"><div class="logo"></div></a>
+    <div class="nav-label">Live dashboards · ${PAGES.length}</div>
+    <nav class="nav">${PAGES.map((d) => `<a href="${d.href}" class="${d.slug === active ? "on" : ""}"${d.slug === active ? ' aria-current="page"' : ""}>${icon(NAV_ICON[d.slug] || "chart")}<span>${d.title}</span>${d.is3d ? '<em class="n3d">3D</em>' : ""}</a>`).join("")}</nav>
+    <div class="cta-card"><b>Want this for your data?</b><p>Tell us about your data and get a free 30-minute data audit.</p>
+      <button type="button" class="btn dd-contact">Contact us ${icon("arrow")}</button></div>
+    <a class="back" href="/">${icon("back")} Back to Datadive website</a>`;
   document.querySelector(".app").prepend(side);
+  side.querySelector(".dd-contact")?.addEventListener("click", () => (window.DD ? window.DD.openContact() : (location.href = "/#contact")));
+  side.querySelector(".nav .on")?.scrollIntoView({ block: "nearest" });
   const mb = document.querySelector(".menu-btn");
   mb?.addEventListener("click", (e) => { e.stopPropagation(); side.classList.toggle("open"); });
   document.addEventListener("click", (e) => { if (side.classList.contains("open") && !side.contains(e.target)) side.classList.remove("open"); });

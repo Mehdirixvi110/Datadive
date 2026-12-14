@@ -357,8 +357,6 @@ $('#load').onclick=()=>{const rows=$('#paste').value.trim().split(/\r?\n/).map(l
  $('#csvMsg').textContent=burn<=0&&cash>0?`At your current trend burn reaches zero before cash runs out: you are on track to break even.`:`About ${m} months of runway: cash runs out around ${fm(new Date(+l[0].slice(0,4),+l[0].slice(5)-1+m,1))} ${new Date(+l[0].slice(0,4),+l[0].slice(5)-1+m,1).getFullYear()}. Start fundraising by month ${Math.max(0,m-9)}.`};
 }
 </script>
-<!-- datadive-back -->
-<a href="/dashboards" id="dd-back" style="position:fixed;left:14px;bottom:14px;z-index:2147483000;display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:999px;background:rgba(10,14,25,.82);color:#fff;font:600 13px/1 Inter,system-ui,-apple-system,Segoe UI,sans-serif;text-decoration:none;border:1px solid rgba(255,255,255,.18);box-shadow:0 8px 24px rgba(0,0,0,.35);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)">&larr; All dashboards <span style="opacity:.6;font-weight:500">· Datadive</span></a>
-<!-- /datadive-back -->
+<!-- datadive-nav --><script src="/demos/dd-nav.js"></script><!-- /datadive-nav -->
 </body>
 </html>

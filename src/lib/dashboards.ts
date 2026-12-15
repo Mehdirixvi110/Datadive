@@ -2,8 +2,9 @@
  * Live interactive demo dashboards (static HTML pages in /public).
  * All brands are fictional and all data is sample data.
  *
- * `href` is the clean public URL (rewritten in next.config.ts),
- * `file` is the static file under /public, `thumb` the gallery preview.
+ * `href` is the public URL the buttons use (the static file itself; the short
+ * link /dashboards/<slug> also works via netlify.toml), `file` is the static
+ * file under /public, `thumb` the gallery preview.
  */
 export interface LiveDashboard {
   slug: string;
@@ -27,7 +28,7 @@ const live = (
   title,
   field,
   blurb,
-  href: `/dashboards/${slug}`,
+  href: `/demos/live/${slug}.html`,
   file: `/demos/live/${slug}.html`,
   thumb: `/demos/thumbs/${slug}.jpg`,
   is3d,

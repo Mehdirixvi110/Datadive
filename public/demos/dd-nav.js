@@ -11,23 +11,23 @@
     ["shopify", "Shopify Store Performance", "E-commerce", "/shopify-dashboard", 0],
     ["medical", "Multi-Clinic Performance", "Healthcare", "/medical-dashboard", 0],
     ["saas", "SaaS Revenue & Retention", "SaaS", "/saas-dashboard", 0],
-    ["ai-analytics", "Ask Your Data", "AI analytics", "/dashboards/ai-analytics", 1],
-    ["finance", "Aurum Labs Finance Vault", "Finance", "/dashboards/finance", 1],
-    ["sales", "Velocity Pipeline Grand Prix", "Sales", "/dashboards/sales", 1],
-    ["marketing", "Brightline Launch Control", "Marketing", "/dashboards/marketing", 1],
-    ["hospital", "St Aurelia Hospital Operations", "Healthcare", "/dashboards/hospital", 1],
-    ["ecommerce", "Verdure Store Analytics", "E-commerce", "/dashboards/ecommerce", 1],
-    ["social-media", "Kōra City Social Analytics", "Social media", "/dashboards/social-media", 1],
-    ["logistics", "Control Tower", "Logistics", "/dashboards/logistics", 1],
-    ["locations", "Pulse Site Finder", "Location analytics", "/dashboards/locations", 1],
-    ["ngo", "Greenroots Impact Island", "NGO", "/dashboards/ngo", 1],
-    ["watch-configurator", "Meridian 01 Watch Configurator", "3D product store", "/dashboards/watch-configurator", 1],
-    ["agency", "Kinetik Agency Site", "Agency website", "/dashboards/agency", 1],
+    ["ai-analytics", "Ask Your Data", "AI analytics", "/demos/live/ai-analytics.html", 1],
+    ["finance", "Aurum Labs Finance Vault", "Finance", "/demos/live/finance.html", 1],
+    ["sales", "Velocity Pipeline Grand Prix", "Sales", "/demos/live/sales.html", 1],
+    ["marketing", "Brightline Launch Control", "Marketing", "/demos/live/marketing.html", 1],
+    ["hospital", "St Aurelia Hospital Operations", "Healthcare", "/demos/live/hospital.html", 1],
+    ["ecommerce", "Verdure Store Analytics", "E-commerce", "/demos/live/ecommerce.html", 1],
+    ["social-media", "Kōra City Social Analytics", "Social media", "/demos/live/social-media.html", 1],
+    ["logistics", "Control Tower", "Logistics", "/demos/live/logistics.html", 1],
+    ["locations", "Pulse Site Finder", "Location analytics", "/demos/live/locations.html", 1],
+    ["ngo", "Greenroots Impact Island", "NGO", "/demos/live/ngo.html", 1],
+    ["watch-configurator", "Meridian 01 Watch Configurator", "3D product store", "/demos/live/watch-configurator.html", 1],
+    ["agency", "Kinetik Agency Site", "Agency website", "/demos/live/agency.html", 1],
   ].map(function (r) {
     return { slug: r[0], title: r[1], field: r[2], href: r[3], is3d: !!r[4], thumb: "/demos/thumbs/" + r[0] + ".jpg" };
   });
 
-  var path = location.pathname.replace(/\.html$/, "").replace(/\/$/, "");
+  var path = location.pathname.replace(/\.html$/, "").replace(/\/$/, "").replace(/^\/dashboards\//, "/demos/live/");
   var current = null;
   LIST.forEach(function (d) {
     var file = d.slug === "shopify" || d.slug === "medical" || d.slug === "saas" ? "/" + d.slug + "-dashboard" : "/demos/live/" + d.slug;

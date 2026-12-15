@@ -5,3 +5,9 @@
 [build.environment]
   NODE_VERSION = "20"
   NEXT_TELEMETRY_DISABLED = "1"
+
+# Short links for the 3D showcase dashboards: /dashboards/finance -> /demos/live/finance.html
+[[redirects]]
+  from = "/dashboards/:slug"
+  to = "/demos/live/:slug.html"
+  status = 200
